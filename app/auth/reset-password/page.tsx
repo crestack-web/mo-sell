@@ -10,37 +10,62 @@ export const dynamic = 'force-dynamic';
 const C = {
   primary: '#0EA5E9', accent: '#6366F1', bg: '#F0F9FF',
   surface: '#FFFFFF', border: '#E0EFFA',
-  text1: '#0C1A2E', text2: '#3D5A7A', text3: '#8AAABF',
+  text1: '#0C1A2E', text2: '#3D5A7A', text3: '#8AAABF', primaryDk: '#0369A1',
   red: '#DC2626', redBg: '#FEE2E2', green: '#16A34A', greenBg: '#DCFCE7',
 };
 const FONT_DISPLAY = "'Clash Display','Plus Jakarta Sans',sans-serif";
 const FONT_BODY    = "'Plus Jakarta Sans',system-ui,sans-serif";
 
-function Field({ label, id, type = 'text', value, onChange, placeholder, autoComplete, disabled }: {
-  label: string; id: string; type?: string; value: string;
+function Field({ label, id, value, onChange, placeholder, autoComplete, disabled, error }: {
+  label: string; id: string; value: string;
   onChange: (v: string) => void; placeholder?: string;
-  autoComplete?: string; disabled?: boolean;
+  autoComplete?: string; disabled?: boolean; error?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600, color: C.text2, fontFamily: FONT_BODY }}>
         {label}
       </label>
-      <input
-        id={id} type={type} value={value} autoComplete={autoComplete}
-        disabled={disabled} onChange={e => onChange(e.target.value)}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-        placeholder={placeholder}
-        style={{
-          padding: '12px 14px', borderRadius: 10, fontSize: 14,
-          fontFamily: FONT_BODY, color: C.text1, background: '#F8FBFF',
-          outline: 'none', transition: 'all 0.18s ease',
-          border: `1.5px solid ${focused ? C.primary : C.border}`,
-          boxShadow: focused ? '0 0 0 3px rgba(14,165,233,0.12)' : 'none',
-          opacity: disabled ? 0.6 : 1,
-        }}
-      />
+      <div style={{ position: 'relative' }}>
+        <input
+          id={id} name={id} type={shown ? 'text' : 'password'} value={value} autoComplete={autoComplete}
+          disabled={disabled} onChange={e => onChange(e.target.value)}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          style={{
+            width: '100%', boxSizing: 'border-box',
+            padding: '12px 64px 12px 14px', borderRadius: 10,
+            // 16px prevents iOS Safari auto-zoom on focus.
+            fontSize: 16,
+            fontFamily: FONT_BODY, color: C.text1, background: '#F8FBFF',
+            outline: 'none', transition: 'all 0.18s ease',
+            border: `1.5px solid ${error ? C.red : focused ? C.primary : C.border}`,
+            boxShadow: focused ? '0 0 0 3px rgba(14,165,233,0.12)' : 'none',
+            opacity: disabled ? 0.6 : 1,
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => setShown(s => !s)}
+          aria-controls={id}
+          aria-label={shown ? 'Hide password' : 'Show password'}
+          aria-pressed={shown}
+          style={{
+            position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+            background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px',
+            fontSize: 13, fontWeight: 700, color: C.primaryDk, fontFamily: FONT_BODY,
+          }}
+        >
+          {shown ? 'Hide' : 'Show'}
+        </button>
+      </div>
+      {error && (
+        <p id={`${id}-error`} style={{ margin: 0, fontSize: 13, color: C.red }}>{error}</p>
+      )}
     </div>
   );
 }
@@ -88,11 +113,6 @@ export default function ResetPasswordPage() {
 
   return (
     <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: ${FONT_BODY}; background: ${C.bg}; }
-      `}</style>
 
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -123,13 +143,13 @@ export default function ResetPasswordPage() {
             </div>
 
             {checking && (
-              <p style={{ fontSize: 13, color: C.text3, margin: 0 }}>Checking your reset link…</p>
+              <p role="status" style={{ fontSize: 13, color: C.text2, margin: 0 }}>Checking your reset link…</p>
             )}
 
             {!checking && !validLink && (
               <>
-                <p style={{ fontSize: 13, color: C.red, background: C.redBg, padding: '10px 14px', borderRadius: 9, margin: 0 }}>
-                  This reset link is invalid or has expired. Please request a new one.
+                <p role="alert" style={{ fontSize: 13, color: C.red, background: C.redBg, padding: '10px 14px', borderRadius: 9, margin: 0, lineHeight: 1.5 }}>
+                  This reset link is invalid or has expired. Go back to sign in and use &ldquo;Forgot password?&rdquo; to request a new one.
                 </p>
                 <button onClick={() => router.replace('/login')} style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -144,23 +164,30 @@ export default function ResetPasswordPage() {
             )}
 
             {!checking && validLink && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <form
+                onSubmit={(e) => { e.preventDefault(); void handleReset(); }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+              >
                 {done && (
-                  <p style={{ fontSize: 13, color: C.green, background: C.greenBg, padding: '10px 14px', borderRadius: 9, margin: 0 }}>
+                  <p role="status" style={{ fontSize: 13, color: C.green, background: C.greenBg, padding: '10px 14px', borderRadius: 9, margin: 0 }}>
                     ✓ Password updated — taking you back to sign in.
                   </p>
                 )}
                 {error && !done && (
-                  <p style={{ fontSize: 13, color: C.red, background: C.redBg, padding: '10px 14px', borderRadius: 9, margin: 0 }}>
+                  <p role="alert" style={{ fontSize: 13, color: C.red, background: C.redBg, padding: '10px 14px', borderRadius: 9, margin: 0, lineHeight: 1.5 }}>
                     {error}
                   </p>
                 )}
-                <Field label="New password" id="rp-password" type="password" value={password}
-                  onChange={setPassword} placeholder="Min 8 characters" autoComplete="new-password" disabled={loading || done} />
-                <Field label="Confirm new password" id="rp-confirm" type="password" value={confirm}
-                  onChange={setConfirm} placeholder="Repeat password" autoComplete="new-password" disabled={loading || done} />
+                <Field label="New password" id="rp-password" value={password}
+                  onChange={(v) => { setPassword(v); setError(''); }}
+                  error={password && password.length < 8 ? 'Use at least 8 characters.' : undefined}
+                  placeholder="Min 8 characters" autoComplete="new-password" disabled={loading || done} />
+                <Field label="Confirm new password" id="rp-confirm" value={confirm}
+                  onChange={(v) => { setConfirm(v); setError(''); }}
+                  error={confirm && password !== confirm ? 'Passwords do not match yet.' : undefined}
+                  placeholder="Repeat password" autoComplete="new-password" disabled={loading || done} />
 
-                <button onClick={handleReset} disabled={!passwordValid || loading || done} style={{
+                <button type="submit" disabled={!passwordValid || loading || done} style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                   padding: '13px 24px', borderRadius: 12, border: 'none', fontFamily: FONT_DISPLAY,
                   fontSize: 15, fontWeight: 700,
@@ -174,7 +201,7 @@ export default function ResetPasswordPage() {
                 }}>
                   {loading ? 'Updating…' : 'Update password'}
                 </button>
-              </div>
+              </form>
             )}
 
           </div>
@@ -184,7 +211,7 @@ export default function ResetPasswordPage() {
             display: 'flex', justifyContent: 'center', paddingTop: 4,
             fontSize: 13, color: C.text2,
           }}>
-            <a href="/login" style={{ color: C.primary, textDecoration: 'none', fontWeight: 600 }}
+            <a href="/login" style={{ color: C.primaryDk, textDecoration: 'none', fontWeight: 700 }}
               onMouseEnter={e => ((e.currentTarget as HTMLAnchorElement).style.textDecoration = 'underline')}
               onMouseLeave={e => ((e.currentTarget as HTMLAnchorElement).style.textDecoration = 'none')}>
               ← Back to sign in

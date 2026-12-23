@@ -61,13 +61,43 @@ const inputStyle: React.CSSProperties = {
   padding: '12px 14px',
   borderRadius: 10,
   border: `1.5px solid ${C.border}`,
-  fontSize: 14,
+  // 16px prevents iOS Safari auto-zoom on focus.
+  fontSize: 16,
   fontFamily: FONT_BODY,
+  color: C.text1,
   outline: 'none',
   background: '#F8FBFF',
   width: '100%',
   boxSizing: 'border-box',
 };
+
+const labelStyle: React.CSSProperties = {
+  display: 'block', fontSize: 13, fontWeight: 600, color: C.text2,
+  fontFamily: FONT_BODY, marginBottom: 6,
+};
+
+function PasswordToggle({ shown, onToggle, controls }: {
+  shown: boolean;
+  onToggle: () => void;
+  controls: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-controls={controls}
+      aria-label={shown ? 'Hide password' : 'Show password'}
+      aria-pressed={shown}
+      style={{
+        position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+        background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px',
+        fontSize: 13, fontWeight: 700, color: C.primaryDk, fontFamily: FONT_BODY,
+      }}
+    >
+      {shown ? 'Hide' : 'Show'}
+    </button>
+  );
+}
 
 export default function SellSignupPage() {
   const router = useRouter();
@@ -83,6 +113,9 @@ export default function SellSignupPage() {
   const [error, setError] = useState('');
   const [userId, setUserId] = useState('');
   const [businessId, setBusinessId] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'busmo' | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ fullName?: string; email?: string; password?: string }>({});
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -125,7 +158,7 @@ export default function SellSignupPage() {
   }
 
   const handleGoogleSignup = async () => {
-    setLoading(true);
+    setOauthLoading('google');
     setError('');
     try {
       await ensureCleanSession();
@@ -136,20 +169,36 @@ export default function SellSignupPage() {
       if (oauthError) throw oauthError;
     } catch (err: unknown) {
       console.error('[Signup] Google auth error:', err);
-      setError('Google sign-up failed. Please try again.');
-      setLoading(false);
+      // Never dead-end on Google: email signup below is the first-class path.
+      setError('Google sign-up is not available right now. Continue with email below — it takes about a minute.');
+      setOauthLoading(null);
     }
   };
 
   const handleBusmoSignup = () => {
-    setLoading(true);
+    setOauthLoading('busmo');
     setError('');
     const busmoUrl = (process.env.NEXT_PUBLIC_BUSMO_APP_URL || 'https://busmo.app').replace(/\/$/, '');
     window.location.href = `${busmoUrl}/auth/mo-sell-handoff`;
   };
 
-  const handleSendOTP = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateAccountFields = () => {
+    const errors: { fullName?: string; email?: string; password?: string } = {};
+    if (!fullName.trim()) errors.fullName = 'Enter your full name.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = 'Enter a valid email address, like you@example.com.';
+    }
+    if (password.length < 6) errors.password = 'Use at least 6 characters.';
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSendOTP = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!validateAccountFields()) {
+      setError('Check the highlighted fields and try again.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -298,9 +347,13 @@ export default function SellSignupPage() {
       fontFamily: FONT_BODY,
     }}>
       <div style={{ width: '100%', maxWidth: 440 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 28 }}>
+        <div
+          role="list"
+          aria-label={`Signup progress: step ${step} of 3`}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 28 }}
+        >
           {[1, 2, 3].map(s => (
-            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div key={s} role="listitem" aria-current={step === s ? 'step' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{
                 width: 32, height: 32, borderRadius: '50%', display: 'flex',
                 alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700,
@@ -317,7 +370,7 @@ export default function SellSignupPage() {
           border: `1px solid ${C.border}`, boxShadow: '0 8px 32px rgba(14,88,140,0.08)',
         }}>
           {error && (
-            <div style={{ padding: '10px 14px', borderRadius: 10, background: C.redBg, color: C.red, fontSize: 13, marginBottom: 16 }}>{error}</div>
+            <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: C.redBg, color: C.red, fontSize: 13, lineHeight: 1.5, marginBottom: 16 }}>{error}</div>
           )}
 
           {step === 1 && (
@@ -335,73 +388,138 @@ export default function SellSignupPage() {
                 <p style={{ fontSize: 14, color: C.text2, margin: 0 }}>
                   {!otpSent ? 'Step 1 of 3 — Account info' : `Code sent to ${email}`}
                 </p>
+                {!otpSent && (
+                  <p style={{
+                    fontSize: 13, fontWeight: 700, color: C.primaryDk, margin: '12px 0 0',
+                    background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px',
+                  }}>
+                    Keep {formatCommissionPct(1 - PAYG_COMMISSION_RATE)} of every sale · No card required · Paystack payouts in naira
+                  </p>
+                )}
               </div>
 
               {!otpSent ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={handleGoogleSignup}
-                    disabled={loading}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                      width: '100%', padding: 13, borderRadius: 10,
-                      border: `1.5px solid ${C.border}`, background: C.surface,
-                      cursor: loading ? 'not-allowed' : 'pointer',
-                      color: C.text1, fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14, marginBottom: 10,
-                    }}
-                  >
-                    <GoogleMark />
-                    {loading ? 'Redirecting…' : 'Continue with Google'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleBusmoSignup}
-                    disabled={loading}
-                    style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-                      width: '100%', padding: 13, borderRadius: 10,
-                      border: `1.5px solid ${C.border}`, background: C.surface,
-                      cursor: loading ? 'not-allowed' : 'pointer',
-                      color: C.text1, fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14, marginBottom: 16,
-                    }}
-                  >
-                    <BusmoMark />
-                    {loading ? 'Redirecting…' : 'Continue with Busmo'}
-                  </button>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                    <div style={{ flex: 1, height: 1, background: C.border }} />
-                    <span style={{ fontSize: 12, color: C.text3, fontWeight: 500 }}>or email</span>
-                    <div style={{ flex: 1, height: 1, background: C.border }} />
-                  </div>
-
-                  <form onSubmit={handleSendOTP} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <input type="text" placeholder="Full name" required value={fullName} onChange={e => setFullName(e.target.value)} style={inputStyle} />
-                    <input type="email" placeholder="Email address" required value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} />
-                    <input type="password" placeholder="Password (min 6 characters)" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} />
+                  <form onSubmit={handleSendOTP} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div>
+                      <label htmlFor="su-name" style={labelStyle}>Full name</label>
+                      <input
+                        id="su-name" name="name" type="text" placeholder="Your full name" required
+                        autoComplete="name" value={fullName}
+                        aria-invalid={Boolean(fieldErrors.fullName)}
+                        aria-describedby={fieldErrors.fullName ? 'su-name-error' : undefined}
+                        onChange={e => { setFullName(e.target.value); setFieldErrors(f => ({ ...f, fullName: undefined })); }}
+                        style={{ ...inputStyle, borderColor: fieldErrors.fullName ? C.red : C.border }}
+                      />
+                      {fieldErrors.fullName && (
+                        <p id="su-name-error" style={{ margin: '6px 0 0', fontSize: 13, color: C.red }}>{fieldErrors.fullName}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="su-email" style={labelStyle}>Email address</label>
+                      <input
+                        id="su-email" name="email" type="email" placeholder="you@example.com" required
+                        autoComplete="email" inputMode="email" value={email}
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        aria-describedby={fieldErrors.email ? 'su-email-error' : undefined}
+                        onChange={e => { setEmail(e.target.value); setFieldErrors(f => ({ ...f, email: undefined })); }}
+                        style={{ ...inputStyle, borderColor: fieldErrors.email ? C.red : C.border }}
+                      />
+                      {fieldErrors.email && (
+                        <p id="su-email-error" style={{ margin: '6px 0 0', fontSize: 13, color: C.red }}>{fieldErrors.email}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor="su-password" style={labelStyle}>Password</label>
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          id="su-password" name="password" type={showPassword ? 'text' : 'password'}
+                          placeholder="At least 6 characters" required minLength={6}
+                          autoComplete="new-password" value={password}
+                          aria-invalid={Boolean(fieldErrors.password)}
+                          aria-describedby={fieldErrors.password ? 'su-password-error' : 'su-password-hint'}
+                          onChange={e => { setPassword(e.target.value); setFieldErrors(f => ({ ...f, password: undefined })); }}
+                          style={{ ...inputStyle, paddingRight: 64, borderColor: fieldErrors.password ? C.red : C.border }}
+                        />
+                        <PasswordToggle shown={showPassword} onToggle={() => setShowPassword(s => !s)} controls="su-password" />
+                      </div>
+                      {fieldErrors.password ? (
+                        <p id="su-password-error" style={{ margin: '6px 0 0', fontSize: 13, color: C.red }}>{fieldErrors.password}</p>
+                      ) : (
+                        <p id="su-password-hint" style={{ margin: '6px 0 0', fontSize: 12, color: C.text2 }}>
+                          We&apos;ll email you a 6-digit code to verify this address.
+                        </p>
+                      )}
+                    </div>
                     <button
                       type="submit"
-                      disabled={loading}
+                      disabled={loading || oauthLoading !== null}
                       style={{
-                        padding: 13, borderRadius: 10, border: 'none',
+                        padding: 14, borderRadius: 10, border: 'none',
                         cursor: loading ? 'not-allowed' : 'pointer',
                         background: loading ? C.text3 : `linear-gradient(135deg, ${C.primary}, ${C.accent})`,
                         color: '#fff', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15,
                       }}
                     >
-                      {loading ? 'Sending code…' : 'Continue →'}
+                      {loading ? 'Sending code…' : 'Continue with email →'}
                     </button>
                   </form>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0 14px' }}>
+                    <div style={{ flex: 1, height: 1, background: C.border }} />
+                    <span style={{ fontSize: 12, color: C.text2, fontWeight: 600 }}>or continue with</span>
+                    <div style={{ flex: 1, height: 1, background: C.border }} />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleGoogleSignup}
+                    disabled={loading || oauthLoading !== null}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                      width: '100%', padding: 13, borderRadius: 10,
+                      border: `1.5px solid ${C.border}`, background: C.surface,
+                      cursor: oauthLoading ? 'not-allowed' : 'pointer',
+                      color: C.text1, fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14, marginBottom: 10,
+                      opacity: oauthLoading && oauthLoading !== 'google' ? 0.6 : 1,
+                    }}
+                  >
+                    <GoogleMark />
+                    {oauthLoading === 'google' ? 'Redirecting to Google…' : 'Continue with Google'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleBusmoSignup}
+                    disabled={loading || oauthLoading !== null}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                      width: '100%', padding: 13, borderRadius: 10,
+                      border: `1.5px solid ${C.border}`, background: C.surface,
+                      cursor: oauthLoading ? 'not-allowed' : 'pointer',
+                      color: C.text1, fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14,
+                      opacity: oauthLoading && oauthLoading !== 'busmo' ? 0.6 : 1,
+                    }}
+                  >
+                    <BusmoMark />
+                    {oauthLoading === 'busmo' ? 'Redirecting to Busmo…' : 'Continue with Busmo'}
+                  </button>
                 </>
               ) : (
                 <form onSubmit={handleVerifyOTP} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <input
-                    type="text" placeholder="6-digit code" required value={otp} maxLength={6}
-                    onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    style={{ ...inputStyle, textAlign: 'center', letterSpacing: 8, fontSize: 22 }}
-                  />
+                  <div>
+                    <label htmlFor="su-otp" style={labelStyle}>Verification code</label>
+                    <input
+                      id="su-otp" name="otp" type="text" placeholder="6-digit code" required value={otp} maxLength={6}
+                      autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}"
+                      aria-describedby="su-otp-hint"
+                      onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      style={{ ...inputStyle, textAlign: 'center', letterSpacing: 8, fontSize: 22 }}
+                    />
+                    <p id="su-otp-hint" style={{ margin: '6px 0 0', fontSize: 12, color: C.text2, textAlign: 'center' }}>
+                      Check your inbox (and spam) for the code we just sent.
+                    </p>
+                  </div>
                   <button
                     type="submit"
                     disabled={loading || otp.length !== 6}
@@ -413,6 +531,18 @@ export default function SellSignupPage() {
                     }}
                   >
                     {loading ? 'Verifying…' : 'Verify email →'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleSendOTP()}
+                    style={{
+                      padding: 10, borderRadius: 10, border: 'none', background: 'none',
+                      color: C.primaryDk, cursor: loading ? 'not-allowed' : 'pointer',
+                      fontFamily: FONT_BODY, fontWeight: 700, fontSize: 13,
+                    }}
+                  >
+                    {loading ? 'Sending a new code…' : "Didn't get it? Resend code"}
                   </button>
                   <button
                     type="button"
@@ -430,7 +560,7 @@ export default function SellSignupPage() {
 
               <p style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: C.text2 }}>
                 Already have an account?{' '}
-                <a href="/login" style={{ color: C.primary, fontWeight: 600, textDecoration: 'none' }}>Log in</a>
+                <a href="/login" style={{ color: C.primaryDk, fontWeight: 700, textDecoration: 'none' }}>Log in</a>
               </p>
             </>
           )}
@@ -442,7 +572,18 @@ export default function SellSignupPage() {
                 <p style={{ fontSize: 14, color: C.text2, margin: 0 }}>Step 2 of 3 — Store name</p>
               </div>
               <form onSubmit={handleSaveBusiness} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <input type="text" placeholder="Business name" required value={businessName} onChange={e => setBusinessName(e.target.value)} style={inputStyle} />
+                <div>
+                  <label htmlFor="su-business" style={labelStyle}>Business name</label>
+                  <input
+                    id="su-business" name="organization" type="text" placeholder="e.g. Ada Fashion Store" required
+                    autoComplete="organization" value={businessName}
+                    aria-describedby="su-business-hint"
+                    onChange={e => setBusinessName(e.target.value)} style={inputStyle}
+                  />
+                  <p id="su-business-hint" style={{ margin: '6px 0 0', fontSize: 12, color: C.text2 }}>
+                    This is the name customers will see on your store. You can change it later.
+                  </p>
+                </div>
                 <button
                   type="submit"
                   disabled={loading}
@@ -477,7 +618,7 @@ export default function SellSignupPage() {
                   <li>AI-powered store builder</li>
                   <li>Unlimited products</li>
                   <li>Paystack payments</li>
-                  <li>{formatCommissionPct(PAYG_COMMISSION_RATE)} commission · cancel anytime</li>
+                  <li>{formatCommissionPct(PAYG_COMMISSION_RATE)} commission — you keep {formatCommissionPct(1 - PAYG_COMMISSION_RATE)} · cancel anytime</li>
                 </ul>
               </div>
               <button
