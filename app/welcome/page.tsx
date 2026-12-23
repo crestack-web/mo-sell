@@ -731,6 +731,10 @@ export default function WelcomePage() {
           outline: 3px solid rgba(14,165,233,.55); outline-offset: 2px; border-radius: 8px;
         }
         .sw-sticky-cta { display: none; }
+        .sw-mo-pose { display: block; height: auto; aspect-ratio: 1 / 1; object-fit: cover;
+          border-radius: 24px; border: 3px solid #fff;
+          box-shadow: 0 16px 40px rgba(14,88,140,.16); }
+        .sw-mo-pose-center { margin-left: auto; margin-right: auto; }
         @media (max-width: 768px) {
           .sw-sticky-cta {
             display: flex; position: fixed; left: 12px; right: 84px;
@@ -1041,6 +1045,8 @@ export default function WelcomePage() {
           .sw-meet-stage { position:relative; min-width:0; }
           .sw-meet-halo { position:absolute; inset:-7% -5%; border-radius:48px; background:radial-gradient(circle, rgba(14,165,233,.2) 0%, rgba(99,102,241,.13) 46%, transparent 72%); filter:blur(26px); pointer-events:none; }
           .sw-meet-frame { position:relative; z-index:1; }
+          .sw-meet-mo-pose { position:absolute; left:-16px; bottom:-30px; z-index:2; width:190px; }
+          @media(max-width:560px){ .sw-meet-mo-pose { width:118px; left:2px; bottom:-20px; border-radius:18px; } }
           @media(max-width:900px){
             .sw-meet-grid { grid-template-columns:1fr; gap:26px; }
             .sw-meet-copy { text-align:center; }
@@ -1111,6 +1117,16 @@ export default function WelcomePage() {
                   ratio="900 / 640"
                   loading="lazy"
                   style={{ maxWidth: 760, margin: '0 auto' }}
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/mo/mo-selling.svg"
+                  alt="MO holding up a phone with a confirmed sale and giving a thumbs up"
+                  width={640}
+                  height={640}
+                  loading="lazy"
+                  decoding="async"
+                  className="sw-mo-pose sw-meet-mo-pose"
                 />
               </div>
             </div>
@@ -1463,6 +1479,17 @@ export default function WelcomePage() {
       <section id="pricing-preview" style={{ padding: '72px 5%', background: C.bg, borderTop: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: 1000, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 36 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/mo/mo-celebrating.svg"
+              alt="MO celebrating a sale with confetti and coins"
+              width={640}
+              height={640}
+              loading="lazy"
+              decoding="async"
+              className="sw-mo-pose sw-mo-pose-center"
+              style={{ width: 'min(168px, 44vw)', marginBottom: 20 }}
+            />
             <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)',
               color: C.text1, letterSpacing: '-.03em', marginTop: 0, marginBottom: 12,
@@ -1529,6 +1556,17 @@ export default function WelcomePage() {
           </div>
 
           <div style={{ maxWidth: 760, margin: '44px auto 0' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/mo/mo-thinking.svg"
+              alt="MO thinking, hand on chin, with thinking dots above his head"
+              width={640}
+              height={640}
+              loading="lazy"
+              decoding="async"
+              className="sw-mo-pose sw-mo-pose-center"
+              style={{ width: 'min(132px, 38vw)', marginBottom: 18 }}
+            />
             <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.5rem, 3vw, 2rem)',
               color: C.text1, letterSpacing: '-.025em', textAlign: 'center', marginTop: 0, marginBottom: 22,
@@ -1596,9 +1634,20 @@ export default function WelcomePage() {
         </div>
         
         <div style={{ maxWidth: 700, margin: '0 auto', position: 'relative', zIndex: 1, textAlign: 'center' }}>
-          <div style={{ marginBottom: 24 }}>
-            <FlyingKites size={100} />
+          <div style={{ marginBottom: 8 }}>
+            <FlyingKites size={72} />
           </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/mo/mo-waving.svg"
+            alt="MO waving hello"
+            width={640}
+            height={640}
+            loading="lazy"
+            decoding="async"
+            className="sw-mo-pose sw-mo-pose-center"
+            style={{ width: 'min(200px, 52vw)', marginBottom: 24 }}
+          />
           <h2 style={{
             fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.8rem, 3.5vw, 2.4rem)',
             color: C.text1, letterSpacing: '-0.025em', marginBottom: 16,
