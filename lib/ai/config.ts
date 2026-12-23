@@ -34,7 +34,10 @@ export const AI_CONFIG: Record<ProviderId, ProviderConfig> = {
   },
   mistral: {
     apiKey: process.env.MISTRAL_API_KEY,
-    defaultModel: process.env.MISTRAL_DEFAULT_MODEL || 'open-mistral-nemo',
+    // MISTRAL_MODEL is the primary knob; MISTRAL_DEFAULT_MODEL kept as legacy alias.
+    defaultModel:
+      pick(process.env.MISTRAL_MODEL, process.env.MISTRAL_DEFAULT_MODEL) ||
+      'mistral-small-latest',
     baseURL: 'https://api.mistral.ai/v1',
   },
   openai: {
@@ -53,7 +56,8 @@ export const AI_CONFIG: Record<ProviderId, ProviderConfig> = {
  * Master switch for task/complexity routing.
  *
  * Defaults to ON so the router picks the best provider (Mistral first). Set
- * AI_ROUTING_ENABLED=false to force everything back to Groq. Providers without
+ * AI_ROUTING_ENABLED=false to skip complexity routing (still Mistral first,
+ * Groq fallback). Providers without
  * a configured key are filtered out, so enabling routing is safe even when
  * only one provider is available.
  */
@@ -108,6 +112,7 @@ export const MODEL_PRICE_PER_1M: Record<string, { input: number; output: number 
   'llama-3.1-8b-instant': { input: 0.05, output: 0.08 },
   'open-mistral-nemo': { input: 0.15, output: 0.15 },
   'mistral-small-latest': { input: 0.1, output: 0.3 },
+  'mistral-medium-latest': { input: 0.4, output: 2 },
   'gpt-4o-mini': { input: 0.15, output: 0.6 },
   'claude-sonnet-4-5': { input: 3, output: 15 },
   'claude-3-5-haiku-20241022': { input: 0.8, output: 4 },
@@ -118,27 +123,33 @@ export const ROUTING_POLICY: Record<
   'LOW' | 'MEDIUM' | 'HIGH',
   ProviderId[]
 > = {
-  // Mistral is the default provider for all tiers (cost + speed). Groq and
-  // OpenAI remain as fallbacks if the primary fails or is disabled.
+  // Mistral is the provider for all tiers. Groq remains only as a secondary
+  // fallback if Mistral fails or its key is not configured yet (downtime
+  // protection during the switch); it is never preferred. OpenAI/Anthropic
+  // are out of the chains entirely (cost).
   LOW: ['mistral', 'groq'],
   MEDIUM: ['mistral', 'groq'],
-  HIGH: ['mistral', 'openai', 'groq'],
+  HIGH: ['mistral', 'groq'],
 };
 
 /** Tasks that prefer a specific provider regardless of complexity. */
 export const TASK_PROVIDER_PREFERENCE: Partial<Record<TaskType, ProviderId>> = {
-  // PDF ebook generation is a strict-JSON, token-gated paid feature — use
-  // Claude (Anthropic) for the best quality, falling back to Groq via routing.
-  pdf_ebook: 'anthropic',
-  history_summary: 'groq',
+  // No task is pinned away from Mistral anymore. PDF ebooks previously used
+  // Claude (Anthropic) and history summaries Groq; both now run on Mistral
+  // (PDF on the larger model tier, see TASK_MODELS below).
 };
 
 /**
- * Per-task model overrides per provider. Preserves the existing behaviour
- * where Ask MO chat uses the fast Groq model and PDFs use PDF_MODEL, while
- * keeping model names configurable (never hard-coded in business logic).
+ * Per-task model overrides per provider. Mistral PDFs use the medium tier;
+ * the Groq entries only apply if the Groq fallback is ever used. Model names
+ * stay configurable (never hard-coded in business logic).
  */
 export const TASK_MODELS: Partial<Record<ProviderId, Partial<Record<TaskType, string>>>> = {
+  mistral: {
+    // Paid, token-gated strict-JSON ebook generation keeps a larger tier
+    // (previously Claude Sonnet); everything else uses mistral-small-latest.
+    pdf_ebook: process.env.MISTRAL_PDF_MODEL || 'mistral-medium-latest',
+  },
   groq: {
     ask_mo_chat: pick(process.env.GROQ_FAST_MODEL, process.env.AI_MODEL_FAST) || 'llama-3.1-8b-instant',
     pdf_ebook: process.env.PDF_MODEL || 'llama-3.3-70b-versatile',

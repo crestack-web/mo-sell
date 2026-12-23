@@ -1,7 +1,7 @@
 /**
  * Ask MO PDF Generator v2 — designed PDF ebook pipeline
  *
- * 1. Groq writes the 5-page ebook content as strict JSON (max_tokens 800)
+ * 1. Mistral (medium tier) writes the 5-page ebook content as strict JSON
  * 2. Pexels supplies a full-bleed cover + per-recipe photos (embedded, never hotlinked)
  * 3. @react-pdf/renderer renders a Canva-style 5-page PDF
  * 4. PDF is uploaded to Supabase Storage bucket `ebooks` and a public URL returned
@@ -18,8 +18,8 @@ import { renderToBuffer, Document } from '@react-pdf/renderer';
 import { getTokenBalance, deductTokens, TOKEN_COSTS } from '@/lib/ask-mo-tokens';
 import { getServerFirestore } from '@/lib/server-firestore';
 
-// PDF/ebook generation is a paid (token-consuming) feature → llama-versatile.
-// Chat uses llama-instant via the Ask MO route.
+// PDF/ebook generation is a paid (token-consuming) feature → larger Mistral
+// tier (see TASK_MODELS in lib/ai/config.ts). Chat uses mistral-small-latest.
 const PDF_TOKEN_COST = TOKEN_COSTS.ebookCreate;
 
 const GEN_SYSTEM_PROMPT = `You are a JSON content generator for Ask MO. Never output markdown, explanations, or apologies.
@@ -90,7 +90,6 @@ async function summarizeIfNeeded(
     user: message,
     temperature: 0,
     maxTokens: 150,
-    model: process.env.PDF_MODEL || 'llama-3.3-70b-versatile',
   });
   return res.text.trim() || message;
 }
@@ -204,9 +203,9 @@ export async function generateDesignedPdf(params: {
 }): Promise<PdfResult> {
   const { message, businessId = null } = params;
 
-  // Claude (Anthropic) is the primary ebook provider; Groq remains as a
-  // routing fallback for environments that haven't added the Anthropic key yet.
-  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.GROQ_API_KEY;
+  // Mistral is the ebook provider; Groq remains as a routing fallback for
+  // environments that haven't added the Mistral key yet.
+  const apiKey = process.env.MISTRAL_API_KEY || process.env.GROQ_API_KEY;
   if (!apiKey) {
     return { success: false, error: 'AI service not configured' };
   }

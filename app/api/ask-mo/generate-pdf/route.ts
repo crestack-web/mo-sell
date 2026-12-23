@@ -5,7 +5,7 @@ import { generateDesignedPdf } from '@/lib/ask-mo-pdf';
  * POST /api/ask-mo/generate-pdf
  *
  * Ask MO PDF Generator v2:
- *   1. Groq writes the 5-page ebook content as strict JSON (llama-3.3-70b-versatile, max_tokens 800)
+ *   1. Mistral (medium tier) writes the 5-page ebook content as strict JSON
  *   2. Pexels supplies a full-bleed cover + per-recipe photos
  *   3. @react-pdf/renderer renders a Canva-style 5-page PDF
  *   4. PDF is uploaded to Supabase Storage bucket `ebooks` and a public URL returned
@@ -14,7 +14,7 @@ import { generateDesignedPdf } from '@/lib/ask-mo-pdf';
  *       (also accepts message / businessId for backward compatibility)
  *
  * Returns: { success, title, url, dataUrl?, pageCount }
- * On Groq 429/413: { error: "Busy right now. Try again in 1 minute." }
+ * On provider 429/413: { error: "Busy right now. Try again in 1 minute." }
  */
 export async function POST(req: NextRequest) {
   let body: { prompt?: string; brand_id?: string; message?: string; businessId?: string };

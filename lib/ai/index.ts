@@ -4,11 +4,11 @@
  *   request → classify → select provider chain → execute (with safe retry)
  *            → fallback on failure → log usage → return
  *
- * Providers are swappable (GROQ → MISTRAL → OPENAI) without touching the
- * routes. Groq remains the default when routing is disabled.
+ * Mistral is the primary provider for every task; Groq is only a secondary
+ * fallback when Mistral fails or is not configured yet.
  */
 
-import { AI_LIMITS, AI_ROUTING_ENABLED, AI_PROVIDER_OVERRIDE, TASK_MODELS } from './config';
+import { AI_LIMITS, AI_ROUTING_ENABLED, AI_PROVIDER_OVERRIDE, GROQ_ENABLED, MISTRAL_ENABLED, TASK_MODELS } from './config';
 import { getProvider } from './providers';
 import { selectProviders } from './router';
 import { estimateCost, logUsage, openaiQuotaAvailable } from './usage';
@@ -56,8 +56,8 @@ async function attemptProvider(
 /**
  * Run an AI request with deterministic routing + controlled fallback.
  *
- * When AI_ROUTING_ENABLED=false (default) everything goes to Groq, exactly as
- * today. Enabling routing activates the task/complexity-based policy.
+ * Mistral first in all modes. AI_ROUTING_ENABLED=false only skips the
+ * task/complexity classification; the provider chain is unchanged.
  */
 export async function runAI(req: GenerateTextRequest): Promise<GenerateTextResult & {
   routing?: RoutingInfo;
@@ -77,8 +77,12 @@ export async function runAI(req: GenerateTextRequest): Promise<GenerateTextResul
   let routingInfo: RoutingInfo | undefined = undefined;
 
   if (!AI_ROUTING_ENABLED && AI_PROVIDER_OVERRIDE === 'auto') {
-    // Legacy behaviour: Groq only.
-    candidates = ['groq'];
+    // Routing off: fixed Mistral-first chain (Groq fallback if configured).
+    candidates = [
+      ...(MISTRAL_ENABLED ? (['mistral'] as ProviderId[]) : []),
+      ...(GROQ_ENABLED ? (['groq'] as ProviderId[]) : []),
+    ];
+    if (candidates.length === 0) candidates = ['mistral'];
   } else {
     const decision = selectProviders(req.task, userText);
     candidates = decision.candidates;

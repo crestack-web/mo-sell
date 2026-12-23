@@ -1,57 +1,56 @@
 # Environment Variables
 
-## AI Provider — Groq (default)
+## AI Provider — Mistral (primary)
 
-Groq is the default and only active provider until routing is enabled. Groq's API is OpenAI-compatible.
-
-```env
-GROQ_API_KEY=your_groq_api_key_here
-AI_MODEL=llama-3.3-70b-versatile
-AI_MODEL_FAST=llama-3.1-8b-instant          # Ask MO chat
-GROQ_DEFAULT_MODEL=llama-3.3-70b-versatile  # new explicit knob (falls back to AI_MODEL / AI_MODEL_FAST)
-GROQ_FAST_MODEL=llama-3.1-8b-instant        # optional alias used by Ask MO chat
-PDF_MODEL=llama-3.3-70b-versatile           # Ask MO designed PDF ebooks
-PEXELS_API_KEY=your_pexels_api_key_here   # optional — images for Ask MO designed PDF ebooks
-```
-
-## AI Providers — Mistral & OpenAI (optional, router-aware)
-
-MO-sell has a provider-agnostic AI layer (`lib/ai/`). The model router classifies
-every request by task + complexity and picks a provider chain. **Routing is on
-by default** and **Mistral is the default provider** for all tiers (create
-product, edit store, chat, content ideas). Groq remains the PDF/ebook and
-history-summary provider, and Groq/OpenAI act as fallbacks when the primary
-fails. Set `AI_ROUTING_ENABLED=false` to force everything back to Groq.
+All AI text generation runs on **Mistral** (`https://api.mistral.ai/v1`,
+OpenAI-compatible) through the provider-agnostic layer in `lib/ai/`:
+Ask MO chat, content ideas, store wizard, support chat, UGC ideas, history
+summaries, and PDF/ebook generation. Default model is `mistral-small-latest`;
+the paid PDF/ebook feature uses `mistral-medium-latest`. Groq is kept only as
+a secondary fallback if Mistral fails or `MISTRAL_API_KEY` is not set yet —
+it is never preferred. OpenAI and Anthropic are no longer in any routing
+chain. There is no `.env.example`; this file is the env reference.
 
 ```env
-# Keys (Mistral is required for Mistral-first routing)
-MISTRAL_API_KEY=your_mistral_api_key_here
-GROQ_API_KEY=your_groq_api_key_here
-OPENAI_API_KEY=your_openai_api_key_here     # optional — HIGH-complexity fallback
+# Required
+MISTRAL_API_KEY=your_mistral_api_key
 
-# Switches (all optional; defaults shown)
-AI_ROUTING_ENABLED=true           # 'false' forces everything back to Groq
-AI_PROVIDER=auto                  # 'auto' | 'groq' | 'mistral' | 'openai' (manual override)
-MISTRAL_ENABLED=true              # 'false' to disable even with a key set
-OPENAI_ENABLED=true               # 'false' to disable even with a key set
-GROQ_ENABLED=true                 # 'false' to disable even with a key set
+# Model overrides (optional; defaults shown)
+MISTRAL_MODEL=mistral-small-latest        # all surfaces except PDF ebooks
+MISTRAL_PDF_MODEL=mistral-medium-latest   # PDF/ebook generation only
+# MISTRAL_DEFAULT_MODEL is still honoured as a legacy alias of MISTRAL_MODEL.
 
-# Model defaults (optional)
-MISTRAL_DEFAULT_MODEL=open-mistral-nemo
-OPENAI_DEFAULT_MODEL=gpt-4o-mini
+# Fallback (optional; only used if Mistral fails / key missing)
+GROQ_API_KEY=your_groq_api_key
+
+# Switches (optional; defaults shown)
+AI_ROUTING_ENABLED=true    # 'false' skips complexity routing; chain unchanged
+AI_PROVIDER=auto           # 'auto' | 'mistral' | 'groq' (manual override)
+MISTRAL_ENABLED=true       # 'false' to disable even with a key set
+GROQ_ENABLED=true          # 'false' disables the Groq fallback
 
 # Limits & cost guards (optional)
 MAX_INPUT_TOKENS_PER_REQUEST=12000
 MAX_OUTPUT_TOKENS_PER_REQUEST=8192
-MAX_OPENAI_REQUESTS_PER_USER_PER_DAY=20
-MAX_OPENAI_REQUESTS_PER_BUSINESS_PER_DAY=40
+
+PEXELS_API_KEY=your_pexels_api_key        # Ask MO PDF images (stock photos)
 ```
 
-Routing policy (see `lib/ai/config.ts`): Mistral first for LOW/MEDIUM/HIGH,
-then Groq (LOW/MEDIUM) or OpenAI → Groq (HIGH). Hausa + HIGH prefers OpenAI.
-PDF ebooks and history summaries stay pinned to Groq. Every call is logged to
-the `ai_usage` table (migration 015) — never throws, and OpenAI requests are
-capped per business/day before spend.
+Routing policy (see `lib/ai/config.ts`): Mistral first for every task and
+complexity tier (including Hausa), then Groq as fallback. Every call is
+logged to the `ai_usage` table (migration 015) — never throws. Legacy vars
+`AI_MODEL`, `AI_MODEL_FAST`, `GROQ_DEFAULT_MODEL`, `GROQ_FAST_MODEL`, and
+`PDF_MODEL` now only affect the Groq fallback path and can be removed once
+the Mistral key is confirmed live; `OPENAI_*` / `ANTHROPIC_*` vars are no
+longer used by routing.
+
+### Getting a Mistral API Key
+
+1. Go to https://console.mistral.ai/
+2. Create an account or sign in
+3. Navigate to API Keys
+4. Generate a new API key
+5. Add it as `MISTRAL_API_KEY` in Vercel (Production + Preview) and redeploy
 
 ### Getting a Pexels API Key (Ask MO PDF images)
 
@@ -59,7 +58,7 @@ capped per business/day before spend.
 2. Sign in and create an API key
 3. Add `PEXELS_API_KEY` to your environment. If it is missing, Ask MO still generates the PDF using colored placeholders instead of photos.
 
-### Getting a Groq API Key
+### Getting a Groq API Key (fallback only)
 
 1. Go to https://console.groq.com/
 2. Create an account or sign in
