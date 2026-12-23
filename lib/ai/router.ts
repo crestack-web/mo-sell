@@ -173,21 +173,20 @@ export function selectProviders(
     reasons.push(`task ${task} -> ${complexity}`);
   }
 
-  // Task pinned to a specific provider (e.g. PDF ebook stays on Groq).
+  // Task pinned to a specific provider (none currently — all Mistral).
   const pinned = TASK_PROVIDER_PREFERENCE[task];
-  let base = pinned ? [pinned, ...ROUTING_POLICY[complexity]] : ROUTING_POLICY[complexity];
+  const base = pinned ? [pinned, ...ROUTING_POLICY[complexity]] : ROUTING_POLICY[complexity];
 
-  // Hausa + HIGH → OpenAI first (premium multilingual reasoning, cost-gated).
-  if (isHausa && complexity === 'HIGH') {
-    base = ['openai', ...base.filter((p) => p !== 'openai')];
-    reasons.push('Hausa + HIGH -> OpenAI preferred');
-  }
+  // Hausa (incl. HIGH complexity) stays on Mistral: strong multilingual
+  // quality at a fraction of the previous OpenAI-first cost.
+  if (isHausa) reasons.push('Hausa -> Mistral (multilingual)');
 
   const candidates = dedupe(base).filter(isEnabled);
   if (candidates.length === 0) {
-    // Last-resort fallback: Groq even if its flag is off but key exists.
-    candidates.push('groq');
-    reasons.push('all providers disabled, forcing groq');
+    // No provider configured: attempt Mistral so the error names the
+    // primary provider whose key is missing.
+    candidates.push('mistral');
+    reasons.push('all providers disabled, forcing mistral');
   }
 
   return {
