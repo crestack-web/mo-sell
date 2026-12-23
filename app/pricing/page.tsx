@@ -158,14 +158,14 @@ function PricingPage() {
                 </span>
               </div>
               <p style={{ color: C.text2, fontSize: 15, lineHeight: 1.7, marginBottom: 24 }}>
-                No upfront cost, no monthly fee, no card required. You keep 80% of every sale —
+                No upfront cost, no monthly fee, no card required. You keep {formatCommissionPct(1 - PAYG_COMMISSION_RATE)} of every sale —
                 MO Sell only takes its cut when you actually sell.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginBottom: 24 }}>
                 {[
                   'Free forever',
                   'No card required at signup',
-                  'Keep 80% of every sale',
+                  `Keep ${formatCommissionPct(1 - PAYG_COMMISSION_RATE)} of every sale`,
                   'All themes & features included',
                   'Paystack payments built in',
                   'Cancel anytime',
