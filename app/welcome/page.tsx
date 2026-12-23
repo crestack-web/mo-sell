@@ -14,92 +14,33 @@ import {
 const KEEP_PCT = formatCommissionPct(1 - PAYG_COMMISSION_RATE);
 const PAYG_PCT = formatCommissionPct(PAYG_COMMISSION_RATE);
 
-// ── Design tokens (MO Sell kite identity palette) ──────────────────────────
+// ── Design tokens (clean professional redesign, 2026-12-23) ─────────────
+// Warm off-white canvas, white cards, hairline borders, ink text, and one
+// green accent (MO's colour) used sparingly. No rainbow gradients.
 const C = {
-  primary:    '#0EA5E9',    // Sky blue - kite string
-  primaryDk:  '#0369A1',
-  accent:     '#6366F1',    // Purple - kite body
-  bg:         '#F0F9FF',
+  primary:    '#0E7A4F',    // MO green — the single accent
+  primaryDk:  '#0A5C3C',
+  accent:     '#0E7A4F',
+  bg:         '#FAF8F4',    // warm off-white canvas
   surface:    '#FFFFFF',
-  border:     '#E0EFFA',
-  text1:      '#0C1A2E',
-  text2:      '#3D5A7A',
-  text3:      '#8AAABF',
-  green:      '#16A34A',    // Green kite
-  greenBg:    '#DCFCE7',
-  red:        '#DC2626',    // Red kite
-  redBg:      '#FEE2E2',
-  amber:      '#D97706',
-  amberBg:    '#FEF3C7',
-  purple:     '#7C3AED',
-  purpleBg:   '#EDE9FE',
-  rose:       '#E11D48',
-  roseBg:     '#FFF1F2',
+  border:     '#E8E2D8',    // hairline
+  text1:      '#1C1917',    // ink
+  text2:      '#57534E',
+  text3:      '#A39E96',
+  green:      '#0E7A4F',
+  greenBg:    '#E7F4EC',
+  red:        '#B42318',
+  redBg:      '#FEF3F2',
+  amber:      '#B45309',
+  amberBg:    '#FFFAEB',
+  purple:     '#0E7A4F',    // legacy key, now the single accent
+  purpleBg:   '#E7F4EC',
+  rose:       '#57534E',    // legacy key, now neutral
+  roseBg:     '#F5F0E8',
 };
-const FONT_DISPLAY = "'Clash Display','Plus Jakarta Sans',sans-serif";
+const FONT_DISPLAY = "'Plus Jakarta Sans',system-ui,sans-serif";
 const FONT_BODY    = "'Plus Jakarta Sans',system-ui,sans-serif";
 
-// ── Kite illustration components ───────────────────────────────────────────
-function GreenKite({ size = 120 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M60 10L100 50L60 90L20 50Z" fill="#16A34A" stroke="#DCFCE7" strokeWidth="2"/>
-      <path d="M60 90L60 110" stroke="#DCFCE7" strokeWidth="2"/>
-      <path d="M60 90L75 95" stroke="#DCFCE7" strokeWidth="2"/>
-      <path d="M60 90L45 95" stroke="#DCFCE7" strokeWidth="2"/>
-      <circle cx="60" cy="50" r="8" fill="white" fillOpacity="0.3"/>
-    </svg>
-  );
-}
-
-function PurpleKite({ size = 120 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M60 10L100 50L60 90L20 50Z" fill="#7C3AED" stroke="#EDE9FE" strokeWidth="2"/>
-      <path d="M60 90L60 110" stroke="#EDE9FE" strokeWidth="2"/>
-      <path d="M60 90L75 95" stroke="#EDE9FE" strokeWidth="2"/>
-      <path d="M60 90L45 95" stroke="#EDE9FE" strokeWidth="2"/>
-      <circle cx="60" cy="50" r="8" fill="white" fillOpacity="0.3"/>
-    </svg>
-  );
-}
-
-function RedKite({ size = 120 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M60 10L100 50L60 90L20 50Z" fill="#DC2626" stroke="#FEE2E2" strokeWidth="2"/>
-      <path d="M60 90L60 110" stroke="#FEE2E2" strokeWidth="2"/>
-      <path d="M60 90L75 95" stroke="#FEE2E2" strokeWidth="2"/>
-      <path d="M60 90L45 95" stroke="#FEE2E2" strokeWidth="2"/>
-      <circle cx="60" cy="50" r="8" fill="white" fillOpacity="0.3"/>
-    </svg>
-  );
-}
-
-function FlyingKites({ size = 200 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M40 40L70 70L40 100L10 70Z" fill="#16A34A" stroke="#DCFCE7" strokeWidth="1.5"/>
-      <path d="M40 100L40 115" stroke="#DCFCE7" strokeWidth="1.5"/>
-      <path d="M40 100L50 103" stroke="#DCFCE7" strokeWidth="1.5"/>
-      <path d="M40 100L30 103" stroke="#DCFCE7" strokeWidth="1.5"/>
-      
-      <path d="M100 20L140 60L100 100L60 60Z" fill="#7C3AED" stroke="#EDE9FE" strokeWidth="1.5"/>
-      <path d="M100 100L100 120" stroke="#EDE9FE" strokeWidth="1.5"/>
-      <path d="M100 100L112 104" stroke="#EDE9FE" strokeWidth="1.5"/>
-      <path d="M100 100L88 104" stroke="#EDE9FE" strokeWidth="1.5"/>
-      
-      <path d="M160 50L190 80L160 110L130 80Z" fill="#DC2626" stroke="#FEE2E2" strokeWidth="1.5"/>
-      <path d="M160 110L160 125" stroke="#FEE2E2" strokeWidth="1.5"/>
-      <path d="M160 110L170 113" stroke="#FEE2E2" strokeWidth="1.5"/>
-      <path d="M160 110L150 113" stroke="#FEE2E2" strokeWidth="1.5"/>
-      
-      <path d="M40 115Q70 130 100 120Q130 110 160 125" stroke="#0EA5E9" strokeWidth="1" strokeDasharray="4 4" fill="none"/>
-    </svg>
-  );
-}
-
-// MO character illustration
 function MOCharacter({ size = 80 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -223,7 +164,7 @@ function TopNav() {
   return (
     <nav className="sw-nav" style={{
       position: 'sticky', top: 0, zIndex: 50,
-      background: 'rgba(240,249,255,0.85)',
+      background: 'rgba(250,248,244,0.88)',
       backdropFilter: 'blur(12px)',
       borderBottom: `1px solid ${C.border}`,
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -284,10 +225,10 @@ function TopNav() {
         </a>
         <a href="/signup" style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          padding: '9px 20px', borderRadius: 10,
-          background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+          padding: '9px 20px', borderRadius: 999,
+          background: C.primary,
           color: 'white', fontFamily: FONT_BODY, fontWeight: 700, fontSize: 14,
-          textDecoration: 'none', boxShadow: '0 4px 12px rgba(14,165,233,0.28)',
+          textDecoration: 'none', boxShadow: '0 4px 12px rgba(14,122,79,0.28)',
         }}>
           Start free →
         </a>
@@ -341,7 +282,7 @@ function TopNav() {
           display: 'flex',
           flexDirection: 'column',
           gap: 16,
-          boxShadow: '0 4px 20px rgba(14,88,140,0.1)',
+          boxShadow: '0 4px 20px rgba(28,25,23,0.1)',
         }}>
           <a
             href="/ugc-creators"
@@ -442,7 +383,7 @@ function TopNav() {
               gap: 8,
               padding: '14px 16px',
               borderRadius: 10,
-              background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+              background: C.primary,
               color: 'white',
               fontFamily: FONT_BODY,
               fontWeight: 700,
@@ -486,17 +427,17 @@ function CategoryCard({
     <div style={{
       background: C.surface, borderRadius: 24, padding: '32px 28px',
       border: `1px solid ${C.border}`,
-      boxShadow: '0 2px 16px rgba(14,88,140,0.06)',
+      boxShadow: '0 2px 16px rgba(28,25,23,0.06)',
       display: 'flex', flexDirection: 'column', gap: 20,
       transition: 'transform 0.3s ease, box-shadow 0.3s ease',
     }}
       onMouseEnter={e => {
         (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-6px)';
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 12px 40px rgba(14,165,233,0.14)';
+        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 12px 40px rgba(14,122,79,0.14)';
       }}
       onMouseLeave={e => {
         (e.currentTarget as HTMLDivElement).style.transform = 'none';
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 16px rgba(14,88,140,0.06)';
+        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 16px rgba(28,25,23,0.06)';
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -549,7 +490,7 @@ function JourneyStage({
     <div style={{
       background: C.surface, borderRadius: 20, padding: '28px 24px',
       border: `1px solid ${C.border}`,
-      boxShadow: '0 2px 12px rgba(14,88,140,0.06)',
+      boxShadow: '0 2px 12px rgba(28,25,23,0.06)',
       display: 'flex', flexDirection: 'column', gap: 16,
     }}>
       <div style={{
@@ -586,7 +527,7 @@ function LessonCard({
     <div style={{
       background: C.surface, borderRadius: 16, padding: '24px 20px',
       border: `1px solid ${C.border}`,
-      boxShadow: '0 2px 12px rgba(14,88,140,0.06)',
+      boxShadow: '0 2px 12px rgba(28,25,23,0.06)',
       display: 'flex', flexDirection: 'column', gap: 12,
       transition: 'transform 0.2s ease, box-shadow 0.2s ease',
       cursor: 'pointer',
@@ -594,11 +535,11 @@ function LessonCard({
       onClick={onClick}
       onMouseEnter={e => {
         (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-4px)';
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 24px rgba(14,165,233,0.12)';
+        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 8px 24px rgba(14,122,79,0.12)';
       }}
       onMouseLeave={e => {
         (e.currentTarget as HTMLDivElement).style.transform = 'none';
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 12px rgba(14,88,140,0.06)';
+        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 12px rgba(28,25,23,0.06)';
       }}
     >
       <div style={{ fontSize: 32 }}>{icon}</div>
@@ -728,12 +669,12 @@ export default function WelcomePage() {
     <div className="sw-root" style={{ fontFamily: FONT_BODY, background: C.bg, color: C.text1, lineHeight: 1.6 }}>
       <style>{`
         .sw-root a:focus-visible, .sw-root button:focus-visible, .sw-root summary:focus-visible {
-          outline: 3px solid rgba(14,165,233,.55); outline-offset: 2px; border-radius: 8px;
+          outline: 3px solid rgba(14,122,79,.55); outline-offset: 2px; border-radius: 8px;
         }
         .sw-sticky-cta { display: none; }
         .sw-mo-pose { display: block; height: auto; aspect-ratio: 1 / 1; object-fit: cover;
-          border-radius: 24px; border: 3px solid #fff;
-          box-shadow: 0 16px 40px rgba(14,88,140,.16); }
+          border-radius: 20px; border: 1px solid ${C.border};
+          box-shadow: 0 8px 28px rgba(28,25,23,.08); }
         .sw-mo-pose-center { margin-left: auto; margin-right: auto; }
         @media (max-width: 768px) {
           .sw-sticky-cta {
@@ -741,9 +682,9 @@ export default function WelcomePage() {
             bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40;
             align-items: center; justify-content: center; gap: 8px;
             padding: 15px 18px; border-radius: 14px; text-decoration: none;
-            background: linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%);
+            background: ${C.primary};
             color: #fff; font-family: ${FONT_DISPLAY}; font-weight: 700; fontSize: 15px;
-            box-shadow: 0 12px 32px rgba(14,165,233,.42);
+            box-shadow: 0 12px 32px rgba(14,122,79,.42);
           }
           .sw-footer { padding-bottom: 96px !important; }
         }
@@ -760,36 +701,29 @@ export default function WelcomePage() {
           HERO — "You have something to sell. Let's get it flying."
       ════════════════════════════════════════════════════════════════════════ */}
       <section style={{ 
-        padding: '40px 5% 50px', 
-        background: `linear-gradient(180deg, ${C.bg} 0%, ${C.surface} 100%)`,
+        padding: '72px 5% 64px', 
+        background: C.bg,
         position: 'relative',
         overflow: 'hidden',
       }}>
-        {/* Background kite pattern */}
-        <div style={{
-          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          opacity: 0.03, pointerEvents: 'none',
-          backgroundImage: 'radial-gradient(circle at 20% 30%, #16A34A 2px, transparent 2px), radial-gradient(circle at 80% 70%, #7C3AED 2px, transparent 2px), radial-gradient(circle at 50% 50%, #DC2626 2px, transparent 2px)',
-          backgroundSize: '60px 60px',
-        }} />
         
         <div style={{ maxWidth: 1000, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center' }}>
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 15px',
-              borderRadius: 999, background: 'rgba(14,165,233,.10)', color: C.primaryDk,
+              borderRadius: 999, background: 'rgba(14,122,79,.10)', color: C.primaryDk,
               fontSize: 12, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase',
               marginBottom: 18,
             }}>
               For WhatsApp, Instagram &amp; TikTok sellers
             </div>
             <h1 style={{
-              fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(2rem, 5vw, 3.4rem)',
-              color: C.text1, letterSpacing: '-0.04em', lineHeight: 1.05, marginBottom: 16,
+              fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(2.2rem, 5vw, 3.6rem)',
+              color: C.text1, letterSpacing: '-0.03em', lineHeight: 1.08, marginBottom: 16,
               textAlign: 'center',
             }}>
               You have something to sell.<br/>
-              <span style={{ background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <span style={{ background: C.primary, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                 Let's get it flying.
               </span>
             </h1>
@@ -803,19 +737,19 @@ export default function WelcomePage() {
             <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', paddingTop: 8 }}>
               <a href="/signup" style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                padding: '16px 32px', borderRadius: 12,
-                background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+                padding: '15px 30px', borderRadius: 999,
+                background: C.primary,
                 color: 'white', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16,
-                textDecoration: 'none', boxShadow: '0 8px 24px rgba(14,165,233,0.32)',
+                textDecoration: 'none', boxShadow: '0 8px 24px rgba(14,122,79,0.32)',
                 transition: 'transform 0.2s ease, box-shadow 0.2s ease',
               }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLAnchorElement).style.transform = 'translateY(-2px)';
-                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 12px 32px rgba(14,165,233,0.4)';
+                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 12px 32px rgba(14,122,79,0.4)';
                 }}
                 onMouseLeave={e => {
                   (e.currentTarget as HTMLAnchorElement).style.transform = 'none';
-                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 24px rgba(14,165,233,0.32)';
+                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 24px rgba(14,122,79,0.32)';
                 }}
               >
                 Create my free store
@@ -825,7 +759,7 @@ export default function WelcomePage() {
               </a>
               <a href="#meet-mo" style={{
                 display: 'inline-flex', alignItems: 'center', gap: 8,
-                padding: '16px 32px', borderRadius: 12,
+                padding: '15px 30px', borderRadius: 999,
                 border: `2px solid ${C.border}`,
                 color: C.text1, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16,
                 textDecoration: 'none', background: C.surface,
@@ -870,8 +804,8 @@ export default function WelcomePage() {
           CONNECTED ECOSYSTEM — stores + creators + brands in one loop
       ════════════════════════════════════════════════════════════════════════ */}
       <section style={{
-        padding: '72px 5%',
-        background: `radial-gradient(circle at 12% 20%, ${C.purpleBg} 0%, transparent 32%), radial-gradient(circle at 88% 80%, ${C.greenBg} 0%, transparent 32%), ${C.surface}`,
+        padding: '96px 5%',
+        background: C.surface,
         borderTop: `1px solid ${C.border}`, borderBottom: `1px solid ${C.border}`,
       }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
@@ -918,7 +852,7 @@ export default function WelcomePage() {
               }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLAnchorElement).style.transform = 'translateY(-5px)';
-                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 16px 36px rgba(14,88,140,.12)';
+                  (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 16px 36px rgba(28,25,23,.12)';
                   (e.currentTarget as HTMLAnchorElement).style.borderColor = C.primary;
                 }}
                 onMouseLeave={e => {
@@ -960,7 +894,7 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           CATEGORIES — "Whatever you're building, there's a way to sell it."
       ════════════════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: '60px 5%', background: C.surface }}>
+      <section style={{ padding: '88px 5%', background: C.surface }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
             <h2 style={{
@@ -1023,7 +957,7 @@ export default function WelcomePage() {
         className="sw-meet"
         style={{
           padding: '84px 5%',
-          background: `radial-gradient(circle at 8% 20%, ${C.greenBg} 0%, transparent 30%), radial-gradient(circle at 92% 78%, ${C.purpleBg} 0%, transparent 34%), ${C.surface}`,
+          background: C.surface,
           borderTop: `1px solid ${C.border}`,
           borderBottom: `1px solid ${C.border}`,
           position: 'relative',
@@ -1033,17 +967,17 @@ export default function WelcomePage() {
         <style>{`
           .sw-meet-grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:48px; align-items:center; }
           .sw-meet-copy { position:relative; z-index:1; }
-          .sw-meet-badge { display:inline-flex; align-items:center; gap:12px; padding:7px 17px 7px 7px; border-radius:999px; background:rgba(255,255,255,.8); border:1px solid ${C.border}; box-shadow:0 8px 24px rgba(14,88,140,.08); margin-bottom:22px; }
+          .sw-meet-badge { display:inline-flex; align-items:center; gap:12px; padding:7px 17px 7px 7px; border-radius:999px; background:rgba(255,255,255,.8); border:1px solid ${C.border}; box-shadow:0 8px 24px rgba(28,25,23,.08); margin-bottom:22px; }
           .sw-meet-badge-label { font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:${C.primaryDk}; }
           .sw-meet-points { display:grid; gap:14px; margin:28px 0 30px; }
           .sw-meet-point { display:flex; gap:13px; align-items:flex-start; }
           .sw-meet-dot { width:34px; height:34px; flex:none; border-radius:11px; display:grid; place-items:center; font-size:15px; }
           .sw-meet-point b { display:block; font-family:${FONT_DISPLAY}; font-size:14px; color:${C.text1}; margin-bottom:2px; }
           .sw-meet-point p { margin:0; font-size:13px; line-height:1.55; color:${C.text2}; }
-          .sw-meet-cta { display:inline-flex; align-items:center; gap:9px; padding:14px 25px; border-radius:12px; background:linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%); color:#fff; font-family:${FONT_DISPLAY}; font-weight:700; font-size:14px; text-decoration:none; box-shadow:0 10px 26px rgba(14,165,233,.28); transition:transform .2s ease, box-shadow .2s ease; }
-          .sw-meet-cta:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(14,165,233,.36); }
+          .sw-meet-cta { display:inline-flex; align-items:center; gap:9px; padding:14px 25px; border-radius:999px; background:${C.primary}; color:#fff; font-family:${FONT_DISPLAY}; font-weight:700; font-size:14px; text-decoration:none; box-shadow:0 6px 18px rgba(14,122,79,.18); transition:transform .2s ease, box-shadow .2s ease; }
+          .sw-meet-cta:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(14,122,79,.36); }
           .sw-meet-stage { position:relative; min-width:0; }
-          .sw-meet-halo { position:absolute; inset:-7% -5%; border-radius:48px; background:radial-gradient(circle, rgba(14,165,233,.2) 0%, rgba(99,102,241,.13) 46%, transparent 72%); filter:blur(26px); pointer-events:none; }
+          .sw-meet-halo { position:absolute; inset:-7% -5%; border-radius:48px; background:rgba(14,122,79,.10); filter:blur(26px); pointer-events:none; }
           .sw-meet-frame { position:relative; z-index:1; }
           .sw-meet-mo-pose { position:absolute; left:-16px; bottom:-30px; z-index:2; width:190px; }
           @media(max-width:560px){ .sw-meet-mo-pose { width:118px; left:2px; bottom:-20px; border-radius:18px; } }
@@ -1070,7 +1004,7 @@ export default function WelcomePage() {
                 color: C.text1, letterSpacing: '-0.035em', lineHeight: 1.1, marginBottom: 16,
               }}>
                 You describe it.<br/>
-                <span style={{ background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <span style={{ background: C.primary, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                   MO builds the store.
                 </span>
               </h2>
@@ -1137,7 +1071,7 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           JOURNEY — "Everything your business needs to take off"
       ════════════════════════════════════════════════════════════════════════ */}
-      <section id="how-it-works" style={{ padding: '60px 5%', background: C.surface }}>
+      <section id="how-it-works" style={{ padding: '88px 5%', background: C.surface }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
             <h2 style={{
@@ -1193,7 +1127,7 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           EMOTIONAL — "Your first sale feels different"
       ════════════════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: '80px 5%', background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`, position: 'relative', overflow: 'hidden' }}>
+      <section style={{ padding: '96px 5%', background: C.text1, position: 'relative', overflow: 'hidden' }}>
         <div style={{ maxWidth: 800, margin: '0 auto', position: 'relative', zIndex: 1, textAlign: 'center' }}>
           <div style={{ marginBottom: 32 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1226,7 +1160,7 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           EDUCATIONAL — "MO's little lessons"
       ════════════════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: '60px 5%', background: C.bg }}>
+      <section style={{ padding: '88px 5%', background: C.bg }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
             <div style={{
@@ -1355,7 +1289,7 @@ export default function WelcomePage() {
         className="sw-solutions"
         style={{
           padding: '84px 5%',
-          background: `radial-gradient(circle at 88% 12%, ${C.bg} 0%, transparent 34%), ${C.surface}`,
+          background: C.surface,
           borderTop: `1px solid ${C.border}`,
           borderBottom: `1px solid ${C.border}`,
         }}
@@ -1365,7 +1299,7 @@ export default function WelcomePage() {
           .sw-solution-tabs::-webkit-scrollbar { display:none; }
           .sw-solution-tab { flex:none; display:inline-flex; align-items:center; gap:8px; padding:12px 18px; border-radius:999px; border:1px solid ${C.border}; background:${C.surface}; color:${C.text2}; font-family:${FONT_BODY}; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s ease; }
           .sw-solution-tab:hover { border-color:${C.primary}; color:${C.primaryDk}; }
-          .sw-solution-tab[data-active="true"] { background:linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%); border-color:transparent; color:#fff; box-shadow:0 10px 24px rgba(14,165,233,.28); }
+          .sw-solution-tab[data-active="true"] { background:${C.primary}; border-color:transparent; color:#fff; box-shadow:0 6px 18px rgba(14,122,79,.18); }
           .sw-solution-grid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:46px; align-items:center; margin-top:18px; }
           .sw-solution-copy { min-width:0; }
           .sw-solution-now { display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; color:${C.primaryDk}; margin-bottom:14px; }
@@ -1373,8 +1307,8 @@ export default function WelcomePage() {
           .sw-solution-points { display:grid; gap:11px; margin:24px 0 28px; }
           .sw-solution-point { display:flex; gap:11px; align-items:flex-start; font-size:13px; color:${C.text2}; line-height:1.55; }
           .sw-solution-point svg { flex:none; margin-top:2px; color:${C.green}; }
-          .sw-solution-cta { display:inline-flex; align-items:center; gap:9px; padding:14px 25px; border-radius:12px; background:linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%); color:#fff; font-family:${FONT_DISPLAY}; font-weight:700; font-size:14px; text-decoration:none; box-shadow:0 10px 26px rgba(14,165,233,.28); transition:transform .2s ease, box-shadow .2s ease; }
-          .sw-solution-cta:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(14,165,233,.36); }
+          .sw-solution-cta { display:inline-flex; align-items:center; gap:9px; padding:14px 25px; border-radius:999px; background:${C.primary}; color:#fff; font-family:${FONT_DISPLAY}; font-weight:700; font-size:14px; text-decoration:none; box-shadow:0 6px 18px rgba(14,122,79,.18); transition:transform .2s ease, box-shadow .2s ease; }
+          .sw-solution-cta:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(14,122,79,.36); }
           .sw-solution-stage { position:relative; min-width:0; }
           .sw-solution-note { text-align:center; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:${C.text3}; margin-top:4px; }
           @media(max-width:900px){
@@ -1387,11 +1321,11 @@ export default function WelcomePage() {
           <div style={{ textAlign: 'center', marginBottom: 30 }}>
             <div style={{
               display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 15px',
-              borderRadius: 999, background: 'rgba(14,165,233,.10)', color: C.primaryDk,
+              borderRadius: 999, background: 'rgba(14,122,79,.10)', color: C.primaryDk,
               fontSize: 12, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase',
               marginBottom: 16,
             }}>
-              <span style={{ width: 8, height: 8, borderRadius: 999, background: C.primary, boxShadow: '0 0 0 4px rgba(14,165,233,.15)' }} />
+              <span style={{ width: 8, height: 8, borderRadius: 999, background: C.primary, boxShadow: '0 0 0 4px rgba(14,122,79,.15)' }} />
               One platform, every solution
             </div>
             <h2 style={{
@@ -1476,7 +1410,7 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           PRICING PREVIEW + FAQ — honest numbers, derived from lib/pricing.ts
       ════════════════════════════════════════════════════════════════════════ */}
-      <section id="pricing-preview" style={{ padding: '72px 5%', background: C.bg, borderTop: `1px solid ${C.border}` }}>
+      <section id="pricing-preview" style={{ padding: '96px 5%', background: C.bg, borderTop: `1px solid ${C.border}` }}>
         <div style={{ maxWidth: 1000, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 36 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1505,7 +1439,7 @@ export default function WelcomePage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 18 }}>
             <div style={{
               background: C.surface, border: `2px solid ${C.primary}`, borderRadius: 20, padding: 26,
-              boxShadow: '0 12px 36px rgba(14,165,233,.14)',
+              boxShadow: '0 12px 36px rgba(14,122,79,.14)',
             }}>
               <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.primaryDk, marginBottom: 10 }}>
                 Pay as you go · most sellers start here
@@ -1523,7 +1457,7 @@ export default function WelcomePage() {
               <a href="/signup" style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 padding: '14px 22px', borderRadius: 12, textDecoration: 'none',
-                background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+                background: C.primary,
                 color: '#fff', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15,
               }}>
                 Create my free store →
@@ -1621,22 +1555,9 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           FINAL CTA — "Ready to let your business fly?"
       ════════════════════════════════════════════════════════════════════════ */}
-      <section style={{ padding: '60px 5%', background: C.bg, position: 'relative', overflow: 'hidden' }}>
-        {/* Decorative kites */}
-        <div style={{ position: 'absolute', top: 40, left: 60, opacity: 0.06 }}>
-          <GreenKite size={100} />
-        </div>
-        <div style={{ position: 'absolute', top: 120, right: 80, opacity: 0.06 }}>
-          <PurpleKite size={120} />
-        </div>
-        <div style={{ position: 'absolute', bottom: 60, left: '33%', opacity: 0.06 }}>
-          <RedKite size={90} />
-        </div>
+      <section style={{ padding: '88px 5%', background: C.bg, position: 'relative', overflow: 'hidden' }}>
         
         <div style={{ maxWidth: 700, margin: '0 auto', position: 'relative', zIndex: 1, textAlign: 'center' }}>
-          <div style={{ marginBottom: 8 }}>
-            <FlyingKites size={72} />
-          </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/mo/mo-waving.svg"
@@ -1662,18 +1583,18 @@ export default function WelcomePage() {
           <a href="/signup" style={{
             display: 'inline-flex', alignItems: 'center', gap: 10,
             padding: '16px 36px', borderRadius: 12,
-            background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+            background: C.primary,
             color: 'white', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 16,
-            textDecoration: 'none', boxShadow: '0 8px 28px rgba(14,165,233,0.36)',
+            textDecoration: 'none', boxShadow: '0 8px 28px rgba(14,122,79,0.36)',
             transition: 'transform 0.2s ease, box-shadow 0.2s ease',
           }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLAnchorElement).style.transform = 'translateY(-3px)';
-              (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 12px 36px rgba(14,165,233,0.44)';
+              (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 12px 36px rgba(14,122,79,0.44)';
             }}
             onMouseLeave={e => {
               (e.currentTarget as HTMLAnchorElement).style.transform = 'none';
-              (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 28px rgba(14,165,233,0.36)';
+              (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 28px rgba(14,122,79,0.36)';
             }}
           >
             Create your store
