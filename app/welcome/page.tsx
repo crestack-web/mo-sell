@@ -4,6 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { SupportChatWidget } from '@/components/SupportChatWidget';
 import { MotionFrame } from '@/components/MotionFrame';
+import {
+  PAYG_COMMISSION_RATE,
+  STANDARD_PLAN_COMMISSION_RATE,
+  STANDARD_PLAN_DIGITAL_COMMISSION_RATE,
+  formatCommissionPct,
+} from '@/lib/pricing';
+
+const KEEP_PCT = formatCommissionPct(1 - PAYG_COMMISSION_RATE);
+const PAYG_PCT = formatCommissionPct(PAYG_COMMISSION_RATE);
 
 // ── Design tokens (MO Sell kite identity palette) ──────────────────────────
 const C = {
@@ -222,7 +231,7 @@ function TopNav() {
     }}>
       <a href="/welcome" style={{ display:'flex', alignItems:'center', gap:10, textDecoration:'none' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="https://res.cloudinary.com/dzjoqbg2u/image/upload/v1785078071/mosell_gpzl2q.png" alt="" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
+        <img src="https://res.cloudinary.com/dzjoqbg2u/image/upload/v1785078071/mosell_gpzl2q.png" alt="MO Sell" style={{ height: 36, width: 'auto', objectFit: 'contain' }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/mo-sell-wordmark.png" alt="MO Sell" style={{ height: 24, width: 'auto', objectFit: 'contain' }} />
       </a>
@@ -267,17 +276,29 @@ function TopNav() {
         </a>
         <a href="/login" style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
+          padding: '9px 14px', borderRadius: 10,
+          color: C.text2, fontFamily: FONT_BODY, fontWeight: 700, fontSize: 14,
+          textDecoration: 'none',
+        }}>
+          Log in
+        </a>
+        <a href="/signup" style={{
+          display: 'inline-flex', alignItems: 'center', gap: 6,
           padding: '9px 20px', borderRadius: 10,
           background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
           color: 'white', fontFamily: FONT_BODY, fontWeight: 700, fontSize: 14,
           textDecoration: 'none', boxShadow: '0 4px 12px rgba(14,165,233,0.28)',
         }}>
-          Log in →
+          Start free →
         </a>
       </div>
 
       {/* Mobile menu button */}
-      <button 
+      <button
+        type="button"
+        aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={mobileMenuOpen}
+        aria-controls="sw-mobile-menu"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         style={{
           display: 'none',
@@ -309,7 +330,7 @@ function TopNav() {
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div style={{
+        <div id="sw-mobile-menu" style={{
           position: 'absolute',
           top: 64,
           left: 0,
@@ -403,6 +424,24 @@ function TopNav() {
               gap: 8,
               padding: '12px 16px',
               borderRadius: 10,
+              color: C.text2,
+              fontFamily: FONT_BODY,
+              fontWeight: 600,
+              fontSize: 15,
+              textDecoration: 'none',
+            }}
+          >
+            Log in
+          </a>
+          <a
+            href="/signup"
+            onClick={() => setMobileMenuOpen(false)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '14px 16px',
+              borderRadius: 10,
               background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
               color: 'white',
               fontFamily: FONT_BODY,
@@ -412,7 +451,7 @@ function TopNav() {
               justifyContent: 'center',
             }}
           >
-            Log in →
+            Start free — no card required →
           </a>
         </div>
       )}
@@ -686,7 +725,31 @@ export default function WelcomePage() {
   }, []);
 
   return (
-    <div style={{ fontFamily: FONT_BODY, background: C.bg, color: C.text1, lineHeight: 1.6 }}>
+    <div className="sw-root" style={{ fontFamily: FONT_BODY, background: C.bg, color: C.text1, lineHeight: 1.6 }}>
+      <style>{`
+        .sw-root a:focus-visible, .sw-root button:focus-visible, .sw-root summary:focus-visible {
+          outline: 3px solid rgba(14,165,233,.55); outline-offset: 2px; border-radius: 8px;
+        }
+        .sw-sticky-cta { display: none; }
+        @media (max-width: 768px) {
+          .sw-sticky-cta {
+            display: flex; position: fixed; left: 12px; right: 84px;
+            bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40;
+            align-items: center; justify-content: center; gap: 8px;
+            padding: 15px 18px; border-radius: 14px; text-decoration: none;
+            background: linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%);
+            color: #fff; font-family: ${FONT_DISPLAY}; font-weight: 700; fontSize: 15px;
+            box-shadow: 0 12px 32px rgba(14,165,233,.42);
+          }
+          .sw-footer { padding-bottom: 96px !important; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sw-root *, .sw-root *::before, .sw-root *::after {
+            animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+            transition-duration: .01ms !important; scroll-behavior: auto !important;
+          }
+        }
+      `}</style>
       <TopNav />
       
       {/* ════════════════════════════════════════════════════════════════════════
@@ -708,6 +771,14 @@ export default function WelcomePage() {
         
         <div style={{ maxWidth: 1000, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center' }}>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 15px',
+              borderRadius: 999, background: 'rgba(14,165,233,.10)', color: C.primaryDk,
+              fontSize: 12, fontWeight: 800, letterSpacing: '.07em', textTransform: 'uppercase',
+              marginBottom: 18,
+            }}>
+              For WhatsApp, Instagram &amp; TikTok sellers
+            </div>
             <h1 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(2rem, 5vw, 3.4rem)',
               color: C.text1, letterSpacing: '-0.04em', lineHeight: 1.05, marginBottom: 16,
@@ -723,7 +794,7 @@ export default function WelcomePage() {
               color: C.text2, maxWidth: 720, margin: '0 auto 30px',
               lineHeight: 1.6, textAlign: 'center',
             }}>
-              Tell MO what you offer — products, digital goods, bookings, or memberships. In minutes, your storefront is ready with prices and payments, so you can share the link and get paid in naira.
+              Stop closing every sale in the DMs. Tell MO what you offer — products, digital goods, bookings, or memberships — and get a hosted store with Paystack checkout and naira payouts. Share one link everywhere and keep {KEEP_PCT} of every sale.
             </p>
             <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', paddingTop: 8 }}>
               <a href="/signup" style={{
@@ -743,7 +814,7 @@ export default function WelcomePage() {
                   (e.currentTarget as HTMLAnchorElement).style.boxShadow = '0 8px 24px rgba(14,165,233,0.32)';
                 }}
               >
-                Create my store, free to start
+                Create my free store
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 12h14M12 5l7 7-7 7"/>
                 </svg>
@@ -768,6 +839,17 @@ export default function WelcomePage() {
                 Watch MO build one
               </a>
             </div>
+
+            <ul style={{
+              display: 'flex', flexWrap: 'wrap', gap: '8px 22px', justifyContent: 'center',
+              listStyle: 'none', margin: '22px auto 0', padding: 0,
+              fontSize: 13, fontWeight: 700, color: C.text2,
+            }}>
+              <li>✓ Keep {KEEP_PCT} of every sale</li>
+              <li>✓ No card required</li>
+              <li>✓ Paystack checkout &amp; naira payouts</li>
+              <li>✓ Free to start — pay {PAYG_PCT} only when you sell</li>
+            </ul>
 
             <MotionFrame
               src="/motion/mo-sell-hero.html"
@@ -799,12 +881,12 @@ export default function WelcomePage() {
               <span style={{ width: 8, height: 8, borderRadius: 999, background: C.accent, boxShadow: '0 0 0 4px rgba(99,102,241,.15)' }} />
               One platform, one loop
             </div>
-            <div style={{
+            <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)',
-              color: C.text1, letterSpacing: '-.03em', marginBottom: 12,
+              color: C.text1, letterSpacing: '-.03em', marginTop: 0, marginBottom: 12,
             }}>
               Everything connects. Everyone wins.
-            </div>
+            </h2>
             <p style={{ fontSize: 15, color: C.text2, maxWidth: 640, margin: '0 auto', lineHeight: 1.7 }}>
               MO Sell isn't just a store builder. We host the store, connect brands with creators, and keep the whole journey — brief, video, approval, payment, sale — in one place.
             </p>
@@ -877,12 +959,12 @@ export default function WelcomePage() {
       <section style={{ padding: '60px 5%', background: C.surface }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <div style={{
+            <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.5rem, 3vw, 2rem)',
-              color: C.text1, letterSpacing: '-0.025em', marginBottom: 12,
+              color: C.text1, letterSpacing: '-0.025em', marginTop: 0, marginBottom: 12,
             }}>
               Whatever you're building, there's a way to sell it.
-            </div>
+            </h2>
             <p style={{ fontSize: 14, color: C.text2, maxWidth: 420, margin: '0 auto' }}>
               From physical products to digital downloads, MO adapts to your business.
             </p>
@@ -1042,12 +1124,12 @@ export default function WelcomePage() {
       <section id="how-it-works" style={{ padding: '60px 5%', background: C.surface }}>
         <div style={{ maxWidth: 1160, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 40 }}>
-            <div style={{
+            <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.5rem, 3vw, 2rem)',
-              color: C.text1, letterSpacing: '-0.025em', marginBottom: 12,
+              color: C.text1, letterSpacing: '-0.025em', marginTop: 0, marginBottom: 12,
             }}>
               Everything your business needs to take off.
-            </div>
+            </h2>
             <p style={{ fontSize: 14, color: C.text2, maxWidth: 420, margin: '0 auto' }}>
               From building to growing, MO supports every stage of your business journey.
             </p>
@@ -1296,12 +1378,12 @@ export default function WelcomePage() {
               <span style={{ width: 8, height: 8, borderRadius: 999, background: C.primary, boxShadow: '0 0 0 4px rgba(14,165,233,.15)' }} />
               One platform, every solution
             </div>
-            <div style={{
+            <h2 style={{
               fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)',
-              color: C.text1, letterSpacing: '-.03em', marginBottom: 12,
+              color: C.text1, letterSpacing: '-.03em', marginTop: 0, marginBottom: 12,
             }}>
               Everything you need to sell, create and grow.
-            </div>
+            </h2>
             <p style={{ fontSize: 15, color: C.text2, maxWidth: 650, margin: '0 auto', lineHeight: 1.7 }}>
               Pick a solution to see how MO Sell handles it — from the first storefront to the final sale, with the motion and the details behind each one.
             </p>
@@ -1374,6 +1456,130 @@ export default function WelcomePage() {
         </div>
       </section>
 
+
+      {/* ════════════════════════════════════════════════════════════════════════
+          PRICING PREVIEW + FAQ — honest numbers, derived from lib/pricing.ts
+      ════════════════════════════════════════════════════════════════════════ */}
+      <section id="pricing-preview" style={{ padding: '72px 5%', background: C.bg, borderTop: `1px solid ${C.border}` }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 36 }}>
+            <h2 style={{
+              fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)',
+              color: C.text1, letterSpacing: '-.03em', marginTop: 0, marginBottom: 12,
+            }}>
+              Start free. Keep {KEEP_PCT} of every sale.
+            </h2>
+            <p style={{ fontSize: 15, color: C.text2, maxWidth: 620, margin: '0 auto', lineHeight: 1.7 }}>
+              No monthly fee and no card to start. MO Sell only takes its cut when you actually sell —
+              so a quiet month costs you nothing.
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 18 }}>
+            <div style={{
+              background: C.surface, border: `2px solid ${C.primary}`, borderRadius: 20, padding: 26,
+              boxShadow: '0 12px 36px rgba(14,165,233,.14)',
+            }}>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.primaryDk, marginBottom: 10 }}>
+                Pay as you go · most sellers start here
+              </div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 40, color: C.text1, lineHeight: 1 }}>
+                {PAYG_PCT}
+                <span style={{ fontSize: 15, fontWeight: 700, color: C.text2 }}> commission per sale</span>
+              </div>
+              <ul style={{ margin: '18px 0 22px', padding: 0, listStyle: 'none', display: 'grid', gap: 9, fontSize: 14, color: C.text2 }}>
+                <li>✓ You keep {KEEP_PCT} of every sale</li>
+                <li>✓ No monthly fee, no card required</li>
+                <li>✓ Paystack checkout &amp; naira payouts</li>
+                <li>✓ Store, link-in-bio and creator tools included</li>
+              </ul>
+              <a href="/signup" style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '14px 22px', borderRadius: 12, textDecoration: 'none',
+                background: `linear-gradient(135deg, ${C.primary} 0%, ${C.accent} 100%)`,
+                color: '#fff', fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15,
+              }}>
+                Create my free store →
+              </a>
+            </div>
+
+            <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 20, padding: 26 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: '.1em', textTransform: 'uppercase', color: C.text2, marginBottom: 10 }}>
+                Monthly plans · for steady sellers
+              </div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 40, color: C.text1, lineHeight: 1 }}>
+                {formatCommissionPct(STANDARD_PLAN_COMMISSION_RATE)}
+                <span style={{ fontSize: 15, fontWeight: 700, color: C.text2 }}> on Standard</span>
+              </div>
+              <ul style={{ margin: '18px 0 22px', padding: 0, listStyle: 'none', display: 'grid', gap: 9, fontSize: 14, color: C.text2 }}>
+                <li>✓ {formatCommissionPct(STANDARD_PLAN_DIGITAL_COMMISSION_RATE)} on digital products (Standard)</li>
+                <li>✓ 0% commission on Pro &amp; Enterprise</li>
+                <li>✓ Flat fee only in months your revenue covers it</li>
+                <li>✓ Switch or cancel anytime</li>
+              </ul>
+              <a href="/pricing" style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                padding: '14px 22px', borderRadius: 12, textDecoration: 'none',
+                border: `1.5px solid ${C.border}`, background: C.surface,
+                color: C.text1, fontFamily: FONT_DISPLAY, fontWeight: 700, fontSize: 15,
+              }}>
+                See full pricing
+              </a>
+            </div>
+          </div>
+
+          <div style={{ maxWidth: 760, margin: '44px auto 0' }}>
+            <h2 style={{
+              fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 'clamp(1.5rem, 3vw, 2rem)',
+              color: C.text1, letterSpacing: '-.025em', textAlign: 'center', marginTop: 0, marginBottom: 22,
+            }}>
+              Questions sellers ask first
+            </h2>
+            {[
+              {
+                q: 'How much does MO Sell take from each sale?',
+                a: `On pay-as-you-go, ${PAYG_PCT} commission — you keep ${KEEP_PCT} of every sale, with no monthly fee. Monthly plans lower that to ${formatCommissionPct(STANDARD_PLAN_COMMISSION_RATE)} on Standard (${formatCommissionPct(STANDARD_PLAN_DIGITAL_COMMISSION_RATE)} on digital products) or 0% on Pro and Enterprise.`,
+              },
+              {
+                q: 'Do I need a card or pay anything to start?',
+                a: 'No. Creating your store is free and no card is required. On pay-as-you-go you only pay commission when a sale actually happens.',
+              },
+              {
+                q: 'How do customers pay, and how do I get my money?',
+                a: 'Customers check out through Paystack on your hosted store link, and your earnings are paid out in naira. Orders, customers and earnings live in one dashboard instead of scattered chats.',
+              },
+              {
+                q: 'I already sell on WhatsApp and Instagram. Why add a store?',
+                a: 'Keep selling where your customers are — put your MO Sell link in your bio, status and chats. The store handles prices, checkout and order records, so you stop confirming transfers and re-typing orders in the DMs.',
+              },
+              {
+                q: 'What can I sell?',
+                a: 'Physical products, digital downloads, bookings and memberships. Tell MO what you offer and it shapes the storefront around it.',
+              },
+              {
+                q: 'How do creators and brands fit in?',
+                a: 'Brands post briefs, creators make UGC videos, and the content points back to the hosted store — brief, video, approval, payment and sale stay in one loop. Start as a seller, creator or brand from the links above.',
+              },
+            ].map((item) => (
+              <details key={item.q} style={{
+                background: C.surface, border: `1px solid ${C.border}`, borderRadius: 14,
+                padding: '16px 20px', marginBottom: 10,
+              }}>
+                <summary style={{
+                  cursor: 'pointer', fontFamily: FONT_DISPLAY, fontWeight: 700,
+                  fontSize: 15, color: C.text1, lineHeight: 1.4,
+                }}>
+                  {item.q}
+                </summary>
+                <p style={{ margin: '10px 0 2px', fontSize: 14, color: C.text2, lineHeight: 1.65 }}>
+                  {item.a}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ════════════════════════════════════════════════════════════════════════
           FINAL CTA — "Ready to let your business fly?"
       ════════════════════════════════════════════════════════════════════════ */}
@@ -1402,7 +1608,7 @@ export default function WelcomePage() {
           <p style={{
             fontSize: 16, color: C.text2, marginBottom: 32, lineHeight: 1.6,
           }}>
-            Create your store with MO and start selling online today.
+            Create your store with MO and start selling online today — free to start, no card required, and you keep {KEEP_PCT} of every sale.
           </p>
           <a href="/signup" style={{
             display: 'inline-flex', alignItems: 'center', gap: 10,
@@ -1432,8 +1638,8 @@ export default function WelcomePage() {
       {/* ════════════════════════════════════════════════════════════════════════
           FOOTER
       ════════════════════════════════════════════════════════════════════════ */}
-      <footer style={{ 
-        padding: '48px 5%', 
+      <footer className="sw-footer" style={{
+        padding: '48px 5%',
         background: C.surface, 
         borderTop: `1px solid ${C.border}` 
       }}>
@@ -1446,10 +1652,11 @@ export default function WelcomePage() {
           <p style={{ fontSize: 13, color: C.text3, marginBottom: 24 }}>
             You have something to sell. Let's get it flying.
           </p>
-          <div style={{ 
-            display: 'flex', 
-            gap: 24, 
-            justifyContent: 'center', 
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '12px 24px',
+            justifyContent: 'center',
             fontSize: 13, 
             color: C.text2 
           }}>
@@ -1458,6 +1665,7 @@ export default function WelcomePage() {
             <a href="/creators" style={{ color: C.text2, textDecoration: 'none' }}>For Creators</a>
             <a href="/brands" style={{ color: C.text2, textDecoration: 'none' }}>For Brands</a>
             <a href="/ugc-creators" style={{ color: C.text2, textDecoration: 'none' }}>Discover Creators</a>
+            <a href="/pricing" style={{ color: C.text2, textDecoration: 'none' }}>Pricing</a>
           </div>
           <div style={{
             display: 'flex',
@@ -1467,14 +1675,14 @@ export default function WelcomePage() {
             marginBottom: 20,
             paddingTop: 16
           }}>
-            <a href="https://instagram.com/trymosell" target="_blank" rel="noopener noreferrer" style={{ color: C.text2, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+            <a href="https://instagram.com/trymosell" target="_blank" rel="noopener noreferrer" aria-label="MO Sell on Instagram" style={{ color: C.text2, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
                 <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
                 <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
               </svg>
             </a>
-            <a href="https://tiktok.com/@trymosell" target="_blank" rel="noopener noreferrer" style={{ color: C.text2, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+            <a href="https://tiktok.com/@trymosell" target="_blank" rel="noopener noreferrer" aria-label="MO Sell on TikTok" style={{ color: C.text2, textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
               </svg>
@@ -1485,6 +1693,10 @@ export default function WelcomePage() {
           </p>
         </div>
       </footer>
+
+      <a href="/signup" className="sw-sticky-cta">
+        Create my free store — keep {KEEP_PCT} →
+      </a>
 
       <SupportChatWidget />
     </div>

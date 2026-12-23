@@ -4,13 +4,14 @@ import React, { useState } from 'react';
 import { supabaseClient } from '@/lib/supabase-client';
 import { getDatabase } from '@/lib/database/adapter';
 import { resolveModuleAuthEmails } from '@/lib/account-identity';
+import { PAYG_COMMISSION_RATE, formatCommissionPct } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
 const C = {
   primary: '#0EA5E9', accent: '#6366F1', bg: '#F0F9FF',
   surface: '#FFFFFF', border: '#E0EFFA',
-  text1: '#0C1A2E', text2: '#3D5A7A', text3: '#8AAABF',
+  text1: '#0C1A2E', text2: '#3D5A7A', text3: '#8AAABF', primaryDk: '#0369A1',
   red: '#DC2626', redBg: '#FEE2E2', green: '#16A34A', greenBg: '#DCFCE7',
 };
 const FONT_DISPLAY = "'Clash Display','Plus Jakarta Sans',sans-serif";
@@ -29,6 +30,7 @@ function GoogleMark() {
 
 function Field({
   label, id, type = 'text', value, onChange, placeholder, autoComplete, disabled,
+  inputMode, error, onBlur, showToggle,
 }: {
   label: string;
   id: string;
@@ -38,32 +40,65 @@ function Field({
   placeholder?: string;
   autoComplete?: string;
   disabled?: boolean;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  error?: string;
+  onBlur?: () => void;
+  showToggle?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
+  const inputType = showToggle ? (shown ? 'text' : 'password') : type;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <label htmlFor={id} style={{ fontSize: 13, fontWeight: 600, color: C.text2, fontFamily: FONT_BODY }}>
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        autoComplete={autoComplete}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder={placeholder}
-        style={{
-          width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10,
-          fontSize: 14, fontFamily: FONT_BODY, color: C.text1, background: '#F8FBFF',
-          outline: 'none', transition: 'all 0.18s ease',
-          border: `1.5px solid ${focused ? C.primary : C.border}`,
-          boxShadow: focused ? '0 0 0 3px rgba(14,165,233,0.12)' : 'none',
-          opacity: disabled ? 0.6 : 1,
-        }}
-      />
+      <div style={{ position: 'relative' }}>
+        <input
+          id={id}
+          name={id}
+          type={inputType}
+          value={value}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          disabled={disabled}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); onBlur?.(); }}
+          placeholder={placeholder}
+          style={{
+            width: '100%', boxSizing: 'border-box',
+            padding: showToggle ? '12px 64px 12px 14px' : '12px 14px', borderRadius: 10,
+            // 16px prevents iOS Safari auto-zoom on focus.
+            fontSize: 16, fontFamily: FONT_BODY, color: C.text1, background: '#F8FBFF',
+            outline: 'none', transition: 'all 0.18s ease',
+            border: `1.5px solid ${error ? C.red : focused ? C.primary : C.border}`,
+            boxShadow: focused ? '0 0 0 3px rgba(14,165,233,0.12)' : 'none',
+            opacity: disabled ? 0.6 : 1,
+          }}
+        />
+        {showToggle && (
+          <button
+            type="button"
+            onClick={() => setShown((s) => !s)}
+            aria-controls={id}
+            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-pressed={shown}
+            style={{
+              position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+              background: 'none', border: 'none', cursor: 'pointer', padding: '8px 10px',
+              fontSize: 13, fontWeight: 700, color: C.primaryDk, fontFamily: FONT_BODY,
+            }}
+          >
+            {shown ? 'Hide' : 'Show'}
+          </button>
+        )}
+      </div>
+      {error && (
+        <p id={`${id}-error`} style={{ margin: 0, fontSize: 13, color: C.red }}>{error}</p>
+      )}
     </div>
   );
 }
@@ -74,6 +109,8 @@ export default function SellLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [resetSent, setResetSent] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [touched, setTouched] = useState<{ email?: boolean; password?: boolean }>({});
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const canSignIn = emailValid && password.length >= 6;
@@ -152,7 +189,7 @@ export default function SellLoginPage() {
   }
 
   async function handleGoogleLogin() {
-    setLoading(true);
+    setGoogleLoading(true);
     setError('');
     setResetSent(false);
     try {
@@ -166,9 +203,10 @@ export default function SellLoginPage() {
     } catch (err) {
       const authError = err as { code?: string };
       if (!['popup_closed', 'cancelled'].includes(authError?.code ?? '')) {
-        setError('Google sign-in failed. Please try again.');
+        // Never dead-end on Google: email sign-in above is the first-class path.
+        setError('Google sign-in is not available right now. Sign in with your email and password above.');
       }
-      setLoading(false);
+      setGoogleLoading(false);
     }
   }
 
@@ -210,11 +248,6 @@ export default function SellLoginPage() {
 
   return (
     <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: ${FONT_BODY}; background: ${C.bg}; }
-      `}</style>
 
       <div style={{
         minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -237,8 +270,14 @@ export default function SellLoginPage() {
               <h1 style={{ fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 22, color: C.text1, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                 Sign in to your store
               </h1>
-              <p style={{ fontSize: 14, color: C.text2, lineHeight: 1.5 }}>
+              <p style={{ fontSize: 14, color: C.text2, lineHeight: 1.5, margin: 0 }}>
                 Manage products, orders and analytics.
+              </p>
+              <p style={{
+                fontSize: 13, fontWeight: 700, color: C.primaryDk, margin: '6px 0 0',
+                background: C.bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: '9px 12px',
+              }}>
+                Keep {formatCommissionPct(1 - PAYG_COMMISSION_RATE)} of every sale · Paystack payouts in naira
               </p>
             </div>
 
@@ -256,21 +295,25 @@ export default function SellLoginPage() {
             <form onSubmit={(event) => void handleEmailLogin(event)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <Field label="Email address" id="sl-email" type="email" value={email}
                 onChange={(value) => { setEmail(value); setError(''); setResetSent(false); }}
-                placeholder="you@example.com" autoComplete="email" disabled={loading} />
-              <Field label="Password" id="sl-password" type="password" value={password}
+                onBlur={() => setTouched((s) => ({ ...s, email: true }))}
+                error={touched.email && email && !emailValid ? 'Enter a valid email address, like you@example.com.' : undefined}
+                placeholder="you@example.com" autoComplete="email" inputMode="email" disabled={loading || googleLoading} />
+              <Field label="Password" id="sl-password" type="password" value={password} showToggle
                 onChange={(value) => { setPassword(value); setError(''); setResetSent(false); }}
-                placeholder="Your password" autoComplete="current-password" disabled={loading} />
+                onBlur={() => setTouched((s) => ({ ...s, password: true }))}
+                error={touched.password && password && password.length < 6 ? 'Password must be at least 6 characters.' : undefined}
+                placeholder="Your password" autoComplete="current-password" disabled={loading || googleLoading} />
 
               <div style={{ textAlign: 'right', marginTop: -6 }}>
-                <button type="button" onClick={() => void handleForgotPassword()} disabled={loading} style={{
+                <button type="button" onClick={() => void handleForgotPassword()} disabled={loading || googleLoading} style={{
                   background: 'none', border: 'none', cursor: loading ? 'not-allowed' : 'pointer',
-                  fontSize: 13, color: C.primary, fontWeight: 600, fontFamily: FONT_BODY, padding: 0,
+                  fontSize: 13, color: C.primaryDk, fontWeight: 700, fontFamily: FONT_BODY, padding: '6px 0',
                 }}>
                   Forgot password?
                 </button>
               </div>
 
-              <button type="submit" disabled={!canSignIn || loading} style={primaryButtonStyle}>
+              <button type="submit" disabled={!canSignIn || loading || googleLoading} style={primaryButtonStyle}>
                 {loading ? 'Signing in…' : 'Sign in to MO Sell'}
                 {!loading && <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
               </button>
@@ -282,16 +325,16 @@ export default function SellLoginPage() {
               <span style={{ height: 1, flex: 1, background: C.border }} />
             </div>
 
-            <button type="button" onClick={() => void handleGoogleLogin()} disabled={loading} style={{
+            <button type="button" onClick={() => void handleGoogleLogin()} disabled={loading || googleLoading} style={{
               width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
               padding: '13px 24px', borderRadius: 12, border: `1.5px solid ${C.border}`, background: 'white',
               cursor: loading ? 'not-allowed' : 'pointer', fontFamily: FONT_BODY,
               fontSize: 14, fontWeight: 700, color: C.text1,
-              boxShadow: '0 1px 4px rgba(14,88,140,0.07)', opacity: loading ? 0.65 : 1,
+              boxShadow: '0 1px 4px rgba(14,88,140,0.07)', opacity: loading || googleLoading ? 0.65 : 1,
               transition: 'all 0.18s ease',
             }}>
               <GoogleMark />
-              {loading ? 'Signing in…' : 'Continue with Google'}
+              {googleLoading ? 'Redirecting to Google…' : 'Continue with Google'}
             </button>
 
             <div style={{
@@ -302,14 +345,14 @@ export default function SellLoginPage() {
                 ← About MO Sell
               </a>
               <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                <a href="/signup" style={{ color: C.primary, textDecoration: 'none', fontWeight: 600 }}>Creator signup →</a>
+                <a href="/signup" style={{ color: C.primaryDk, textDecoration: 'none', fontWeight: 700 }}>Creator signup →</a>
                 <span style={{ color: C.text3 }}>|</span>
                 <a href="/brand-auth/register" style={{ color: C.accent, textDecoration: 'none', fontWeight: 600 }}>Brand signup →</a>
               </div>
             </div>
           </div>
 
-          <p style={{ textAlign: 'center', fontSize: 11, color: C.text3 }}>
+          <p style={{ textAlign: 'center', fontSize: 12, color: C.text2, margin: 0 }}>
             © {new Date().getFullYear()} Busmo · MO Sell · Built for African commerce
           </p>
         </div>
