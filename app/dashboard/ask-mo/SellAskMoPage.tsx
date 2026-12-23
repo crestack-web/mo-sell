@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -107,6 +107,11 @@ const SUGGESTIONS: Suggestion[] = [
 // idle: gentle bob + breathing scale + slight tilt; thinking: head-tilt
 // keyframes with pulsing green dots; celebrate: happy pop. All animation
 // is disabled under prefers-reduced-motion (see module CSS).
+// With `loop`, header/empty-state/typing-row use seamless animated-WebP
+// loops instead (idle look-around, thinking dots; a think longer than 6s
+// escalates to the lock-in-at-his-laptop working loop). Small per-message
+// avatars stay static poses. prefers-reduced-motion swaps loops for the
+// static pose via <picture> source media (loop file not downloaded).
 type MOPose = 'waving' | 'selling' | 'thinking' | 'celebrating';
 type MOState = 'idle' | 'thinking' | 'celebrate' | 'static';
 
@@ -117,19 +122,38 @@ const MO_POSES: Record<MOPose, string> = {
   celebrating: '/mo/mo-celebrating.svg',
 };
 
+const MO_LOOPS: Partial<Record<MOState, string>> = {
+  idle: '/mo/mo-idle-loop.svg',
+  thinking: '/mo/mo-thinking-loop.svg',
+};
+const MO_LOCKIN_LOOP = '/mo/mo-lockin-loop.svg';
+const MO_LOCKIN_AFTER_MS = 6000;
+
 function MOAvatar({
   size = 40,
   pose = 'waving',
   state = 'idle',
   className,
+  loop = false,
 }: {
   size?: number;
   pose?: MOPose;
   state?: MOState;
   className?: string;
+  loop?: boolean;
 }) {
-  const stateClass =
-    state === 'thinking'
+  const [lockedIn, setLockedIn] = useState(false);
+  useEffect(() => {
+    setLockedIn(false);
+    if (!loop || state !== 'thinking') return;
+    const id = setTimeout(() => setLockedIn(true), MO_LOCKIN_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [loop, state]);
+
+  const loopSrc = loop ? (lockedIn ? MO_LOCKIN_LOOP : MO_LOOPS[state]) : undefined;
+  const stateClass = loopSrc
+    ? styles.moLoop
+    : state === 'thinking'
       ? styles.moThinking
       : state === 'celebrate'
         ? styles.moCelebrate
@@ -142,17 +166,33 @@ function MOAvatar({
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={MO_POSES[pose]}
-        alt=""
-        width={640}
-        height={640}
-        loading={size >= 60 ? 'eager' : 'lazy'}
-        decoding="async"
-        className={styles.moPresenceImg}
-      />
-      {state === 'thinking' && (
+      {loopSrc ? (
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet={MO_POSES[pose]} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={loopSrc}
+            alt=""
+            width={320}
+            height={320}
+            loading="lazy"
+            decoding="async"
+            className={styles.moPresenceImg}
+          />
+        </picture>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={MO_POSES[pose]}
+          alt=""
+          width={640}
+          height={640}
+          loading={size >= 60 ? 'eager' : 'lazy'}
+          decoding="async"
+          className={styles.moPresenceImg}
+        />
+      )}
+      {state === 'thinking' && !loopSrc && (
         <span className={styles.moThinkDots}>
           <span />
           <span />
@@ -1009,6 +1049,7 @@ export function SellAskMoPage() {
             size={44}
             pose={loading ? 'thinking' : 'waving'}
             state={loading ? 'thinking' : 'idle'}
+            loop
           />
           <div className={styles.headerInfo}>
             <span className={styles.headerName}>MO</span>
@@ -1059,7 +1100,7 @@ export function SellAskMoPage() {
         <div className={styles.messagesArea}>
           {showWelcome ? (
             <div className={styles.welcomeState}>
-              <MOAvatar size={132} pose="waving" state="idle" className={styles.moWelcome} />
+              <MOAvatar size={132} pose="waving" state="idle" className={styles.moWelcome} loop />
               <h2 className={styles.welcomeTitle}>Hey! I&apos;m MO</h2>
               <p className={styles.welcomeSubtitle}>
                 Your AI commerce assistant. I can help you edit your store, create digital products,
@@ -1409,7 +1450,7 @@ export function SellAskMoPage() {
 
               {loading && (
                 <div className={`${styles.messageRow} ${styles.bot}`}>
-                  <MOAvatar size={40} pose="thinking" state="thinking" />
+                  <MOAvatar size={40} pose="thinking" state="thinking" loop />
                   <div className={styles.typingDots}>
                     <div className={styles.typingDot} />
                     <div className={styles.typingDot} />
