@@ -129,6 +129,8 @@ const MO_LOOPS: Partial<Record<MOState, string>> = {
   thinking: '/mo/mo-thinking-loop.svg',
 };
 const MO_LOCKIN_LOOP = '/mo/mo-lockin-loop.svg';
+// Static MacBook lock-in pose: reduced-motion fallback once locked in.
+const MO_LOCKIN_STATIC = '/mo/mo-lockin-t.svg';
 const MO_LOCKIN_AFTER_MS = 6000;
 
 function MOAvatar({
@@ -174,7 +176,10 @@ function MOAvatar({
     >
       {loopSrc ? (
         <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet={MO_POSES[pose]} />
+          <source
+            media="(prefers-reduced-motion: reduce)"
+            srcSet={lockedIn ? MO_LOCKIN_STATIC : MO_POSES[pose]}
+          />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={loopSrc}
