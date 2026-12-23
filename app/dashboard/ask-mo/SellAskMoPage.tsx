@@ -102,122 +102,64 @@ const SUGGESTIONS: Suggestion[] = [
   { icon: '🏷️', label: 'Update tagline', message: 'Change my store tagline to something catchy' },
 ];
 
-const MO_AVATAR = 'https://res.cloudinary.com/dzjoqbg2u/image/upload/v1784793259/mo_sell_chat_ucbw3x.png';
 
-// MO character SVG component
-function MOAvatar({ size = 40 }: { size?: number }) {
+// MO 3D character presence — pose images in /public/mo, CSS-animated.
+// idle: gentle bob + breathing scale + slight tilt; thinking: head-tilt
+// keyframes with pulsing green dots; celebrate: happy pop. All animation
+// is disabled under prefers-reduced-motion (see module CSS).
+type MOPose = 'waving' | 'selling' | 'thinking' | 'celebrating';
+type MOState = 'idle' | 'thinking' | 'celebrate' | 'static';
+
+const MO_POSES: Record<MOPose, string> = {
+  waving: '/mo/mo-waving.svg',
+  selling: '/mo/mo-selling.svg',
+  thinking: '/mo/mo-thinking.svg',
+  celebrating: '/mo/mo-celebrating.svg',
+};
+
+function MOAvatar({
+  size = 40,
+  pose = 'waving',
+  state = 'idle',
+  className,
+}: {
+  size?: number;
+  pose?: MOPose;
+  state?: MOState;
+  className?: string;
+}) {
+  const stateClass =
+    state === 'thinking'
+      ? styles.moThinking
+      : state === 'celebrate'
+        ? styles.moCelebrate
+        : state === 'static'
+          ? styles.moStatic
+          : styles.moIdle;
   return (
-    <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <style>
-          {/* eslint-disable-next-line */}
-          {`
-          /* Head tilts left-right while thinking */
-          #mo-head {
-            transform-origin: 40px 58px;
-            animation: headTilt 1.8s ease-in-out infinite;
-          }
-          @keyframes headTilt {
-            0%   { transform: rotate(0deg); }
-            20%  { transform: rotate(-8deg); }
-            50%  { transform: rotate(7deg); }
-            80%  { transform: rotate(-5deg); }
-            100% { transform: rotate(0deg); }
-          }
-
-          /* Eyes look left then right */
-          #eye-left {
-            animation: eyeLeft 1.8s ease-in-out infinite;
-          }
-          #eye-right {
-            animation: eyeRight 1.8s ease-in-out infinite;
-          }
-          @keyframes eyeLeft {
-            0%,100% { transform: translate(0,0); }
-            20%     { transform: translate(-1.5px, 0.5px); }
-            50%     { transform: translate(1.5px, 0px); }
-            80%     { transform: translate(-1px, 0px); }
-          }
-          @keyframes eyeRight {
-            0%,100% { transform: translate(0,0); }
-            20%     { transform: translate(-1.5px, 0.5px); }
-            50%     { transform: translate(1.5px, 0px); }
-            80%     { transform: translate(-1px, 0px); }
-          }
-
-          /* Thinking dots float up and fade */
-          #dot1 { animation: floatDot 1.8s ease-in-out infinite 0s; }
-          #dot2 { animation: floatDot 1.8s ease-in-out infinite 0.3s; }
-          #dot3 { animation: floatDot 1.8s ease-in-out infinite 0.6s; }
-          @keyframes floatDot {
-            0%   { transform: translateY(0px); opacity: 0; }
-            20%  { opacity: 1; }
-            70%  { transform: translateY(-8px); opacity: 0.9; }
-            100% { transform: translateY(-14px); opacity: 0; }
-          }
-
-          /* Mouth changes to a small "hmm" flat line while thinking */
-          #mo-mouth {
-            animation: mouthThink 1.8s ease-in-out infinite;
-          }
-          @keyframes mouthThink {
-            0%,100% { d: path("M30 43 Q40 50 50 43"); }
-            30%,70% { d: path("M32 45 Q40 45 48 45"); }
-          }
-
-          /* Cheek blush pulses */
-          #blush-left, #blush-right {
-            animation: blushPulse 1.8s ease-in-out infinite;
-          }
-          @keyframes blushPulse {
-            0%,100% { opacity: 0.35; }
-            50%     { opacity: 0.6; }
-          }
-          `}
-        </style>
-      </defs>
-
-      {/* Background circle */}
-      <circle cx="40" cy="40" r="38" fill="#162334"/>
-
-      {/* Thinking dots above head */}
-      <circle id="dot1" cx="55" cy="18" r="2" fill="#1DB954"/>
-      <circle id="dot2" cx="61" cy="13" r="2.5" fill="#1DB954"/>
-      <circle id="dot3" cx="68" cy="7" r="3" fill="#1DB954"/>
-
-      {/* Head group (everything that tilts) */}
-      <g id="mo-head">
-        {/* Face */}
-        <circle cx="40" cy="37" r="21" fill="#F5C9A0"/>
-
-        {/* Hair */}
-        <path d="M19 33 C19 19 61 19 61 33 L61 26 C61 14 19 14 19 26 Z" fill="#2C1A0E"/>
-
-        {/* Eye whites + irises */}
-        <ellipse cx="31" cy="36" rx="4" ry="4.5" fill="#1A2B3C"/>
-        <ellipse cx="49" cy="36" rx="4" ry="4.5" fill="#1A2B3C"/>
-
-        {/* Eye glints (move with eye animation) */}
-        <g id="eye-left">
-          <circle cx="32.5" cy="34.5" r="1.5" fill="white"/>
-        </g>
-        <g id="eye-right">
-          <circle cx="50.5" cy="34.5" r="1.5" fill="white"/>
-        </g>
-
-        {/* Cheek blush */}
-        <ellipse id="blush-left"  cx="23" cy="41" rx="4" ry="2.5" fill="#F4A535" opacity="0.35"/>
-        <ellipse id="blush-right" cx="57" cy="41" rx="4" ry="2.5" fill="#F4A535" opacity="0.35"/>
-
-        {/* Mouth */}
-        <path id="mo-mouth" d="M30 43 Q40 50 50 43" stroke="#CC7A3A" strokeWidth="2" strokeLinecap="round" fill="none"/>
-      </g>
-
-      {/* Body (stays still) */}
-      <ellipse cx="40" cy="65" rx="16" ry="7" fill="#1DB954" opacity="0.9"/>
-      <rect x="32" y="58" width="16" height="9" rx="5" fill="#F5C9A0"/>
-      <polygon points="36,58 44,58 42,66 38,66" fill="#1DB954"/>
-    </svg>
+    <span
+      className={`${styles.moPresence} ${stateClass}${className ? ` ${className}` : ''}`}
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={MO_POSES[pose]}
+        alt=""
+        width={640}
+        height={640}
+        loading={size >= 60 ? 'eager' : 'lazy'}
+        decoding="async"
+        className={styles.moPresenceImg}
+      />
+      {state === 'thinking' && (
+        <span className={styles.moThinkDots}>
+          <span />
+          <span />
+          <span />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -1063,7 +1005,11 @@ export function SellAskMoPage() {
       <div className={styles.chatContainer}>
         {/* ── Chat Header ── */}
         <div className={styles.chatHeader}>
-          <MOAvatar size={40} />
+          <MOAvatar
+            size={44}
+            pose={loading ? 'thinking' : 'waving'}
+            state={loading ? 'thinking' : 'idle'}
+          />
           <div className={styles.headerInfo}>
             <span className={styles.headerName}>MO</span>
             <span className={styles.headerStatus}>
@@ -1113,7 +1059,7 @@ export function SellAskMoPage() {
         <div className={styles.messagesArea}>
           {showWelcome ? (
             <div className={styles.welcomeState}>
-              <MOAvatar size={60} />
+              <MOAvatar size={132} pose="waving" state="idle" className={styles.moWelcome} />
               <h2 className={styles.welcomeTitle}>Hey! I&apos;m MO</h2>
               <p className={styles.welcomeSubtitle}>
                 Your AI commerce assistant. I can help you edit your store, create digital products,
@@ -1133,8 +1079,19 @@ export function SellAskMoPage() {
               {messages.map((msg) => (
                 <div key={msg.id} className={`${styles.messageRow} ${styles[msg.role]}`}>
                   {msg.role === 'bot' && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <MOAvatar size={32} />
+                    <MOAvatar
+                      size={34}
+                      pose={
+                        msg.storeUpdate || msg.bioUpdate || msg.newProduct || msg.editProduct
+                          ? 'celebrating'
+                          : 'selling'
+                      }
+                      state={
+                        msg.storeUpdate || msg.bioUpdate || msg.newProduct || msg.editProduct
+                          ? 'celebrate'
+                          : 'static'
+                      }
+                    />
                   )}
                     <div className={styles.messageContent}>
                       <div className={styles.messageBubble}>
@@ -1452,7 +1409,7 @@ export function SellAskMoPage() {
 
               {loading && (
                 <div className={`${styles.messageRow} ${styles.bot}`}>
-                  <MOAvatar size={32} />
+                  <MOAvatar size={40} pose="thinking" state="thinking" />
                   <div className={styles.typingDots}>
                     <div className={styles.typingDot} />
                     <div className={styles.typingDot} />
