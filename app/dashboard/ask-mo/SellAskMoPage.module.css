@@ -27,19 +27,6 @@
   flex-shrink: 0;
 }
 
-.headerAvatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  animation: moGlow 3s ease-in-out infinite;
-}
-
-@keyframes moGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
-  50% { box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15); }
-}
 
 .headerInfo {
   display: flex;
@@ -175,20 +162,6 @@
   padding: 40px 24px;
 }
 
-.moAvatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  animation: moFloat 3s ease-in-out infinite;
-}
-
-@keyframes moFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
-}
 
 .welcomeTitle {
   font-size: 20px;
@@ -587,39 +560,6 @@
   color: var(--sell-accent, #6366f1);
 }
 
-/* ── Typing Indicator ── */
-
-.typingDots {
-  display: flex;
-  gap: 4px;
-  padding: 12px 16px;
-  background: var(--sell-card, #ffffff);
-  border: none;
-  border-radius: 14px;
-  border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-
-.typingDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--sell-text-muted, #9ca3af);
-  animation: typingBounce 1.4s infinite ease-in-out;
-}
-
-.typingDot:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.typingDot:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes typingBounce {
-  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-  40% { transform: translateY(-4px); opacity: 1; }
-}
 
 /* ── Input Area ── */
 
@@ -1389,26 +1329,33 @@
   flex: none;
 }
 
+/* Transparent MO: no box, border, radius or shadow — he floats on the
+   page surface in every state. */
 .moPresenceImg {
   width: 100%;
   height: 100%;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 28%;
-  border: 2px solid #fff;
-  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.18);
+  object-fit: contain;
   transform-origin: 50% 85%;
   will-change: transform;
+}
+
+.moPresence picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Loop avatars: motion is in the image; no CSS animation on top */
+.moLoop .moPresenceImg {
+  animation: none;
 }
 
 .moWelcome {
   margin-bottom: 18px;
 }
 
-.moWelcome .moPresenceImg {
-  border-radius: 32px;
-  box-shadow: 0 18px 44px rgba(99, 102, 241, 0.22);
-}
+
 
 /* Idle: gentle bob/float + breathing scale + slight tilt */
 .moIdle .moPresenceImg {
@@ -1434,31 +1381,6 @@
   80% { transform: rotate(-3deg) translateY(-1%); }
 }
 
-.moThinkDots {
-  position: absolute;
-  top: -6px;
-  right: -10px;
-  display: flex;
-  gap: 3px;
-  pointer-events: none;
-}
-
-.moThinkDots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #1db954;
-  opacity: 0.25;
-  animation: moThinkDotPulse 1.2s ease-in-out infinite;
-}
-
-.moThinkDots span:nth-child(2) { animation-delay: 0.2s; }
-.moThinkDots span:nth-child(3) { animation-delay: 0.4s; }
-
-@keyframes moThinkDotPulse {
-  0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.85); }
-  50% { opacity: 1; transform: translateY(-4px) scale(1.15); }
-}
 
 /* Celebrate: happy pop on success/action cards */
 .moCelebrate .moPresenceImg {
@@ -1475,13 +1397,67 @@
   animation: none;
 }
 
+/* ── MO loading: the ONE loading treatment ──
+   Transparent thinking-loop MO (lock-in loop after 6s) + status text +
+   three green dots. Header mirrors loop + status text; send button
+   pulses softly. No typing bubble / spinner / overlay dots anywhere. */
+.moLoadingRow {
+  align-items: center;
+  padding: 8px 0;
+}
+
+.moLoadingMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+}
+
+.moLoadingText {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sell-text-muted, #9ca3af);
+  line-height: 1.2;
+}
+
+.moLoadingDots {
+  display: flex;
+  gap: 4px;
+}
+
+.moLoadingDots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1db954;
+  opacity: 0.25;
+  animation: moLoadingDotPulse 1.2s ease-in-out infinite;
+}
+
+.moLoadingDots span:nth-child(2) { animation-delay: 0.2s; }
+.moLoadingDots span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes moLoadingDotPulse {
+  0%, 100% { opacity: 0.25; transform: translateY(0) scale(0.85); }
+  50% { opacity: 1; transform: translateY(-3px) scale(1.15); }
+}
+
+.sendBtnLoading {
+  animation: moSendPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes moSendPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.65; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .moIdle .moPresenceImg,
   .moThinking .moPresenceImg,
   .moCelebrate .moPresenceImg,
-  .moThinkDots span,
-  .moAvatar,
-  .headerAvatar {
+  .moLoadingDots span,
+  .sendBtnLoading {
     animation: none !important;
   }
+  .moLoadingDots span { opacity: 0.6; }
 }
