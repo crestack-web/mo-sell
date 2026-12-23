@@ -103,23 +103,25 @@ const SUGGESTIONS: Suggestion[] = [
 ];
 
 
-// MO 3D character presence — pose images in /public/mo, CSS-animated.
-// idle: gentle bob + breathing scale + slight tilt; thinking: head-tilt
-// keyframes with pulsing green dots; celebrate: happy pop. All animation
-// is disabled under prefers-reduced-motion (see module CSS).
-// With `loop`, header/empty-state/typing-row use seamless animated-WebP
-// loops instead (idle look-around, thinking dots; a think longer than 6s
-// escalates to the lock-in-at-his-laptop working loop). Small per-message
-// avatars stay static poses. prefers-reduced-motion swaps loops for the
+// MO 3D character presence — transparent-background poses/loops in
+// /public/mo (no lavender box, no frame: MO floats on the page surface).
+// ONE loading system: while MO responds, header + typing row show the
+// transparent thinking loop, escalating to the lock-in-at-his-laptop loop
+// after 6s, with a single green-dot indicator + status text in the typing
+// row and the same status text in the header. No typing bubble, spinner,
+// or overlay dots. Small per-message avatars stay static transparent
+// poses (CSS bob/pop only). prefers-reduced-motion swaps loops for the
 // static pose via <picture> source media (loop file not downloaded).
 type MOPose = 'waving' | 'selling' | 'thinking' | 'celebrating';
 type MOState = 'idle' | 'thinking' | 'celebrate' | 'static';
 
+// Transparent variants for Ask MO only; welcome page keeps the framed
+// lavender pose cards (/mo/mo-*.svg).
 const MO_POSES: Record<MOPose, string> = {
-  waving: '/mo/mo-waving.svg',
-  selling: '/mo/mo-selling.svg',
-  thinking: '/mo/mo-thinking.svg',
-  celebrating: '/mo/mo-celebrating.svg',
+  waving: '/mo/mo-waving-t.svg',
+  selling: '/mo/mo-selling-t.svg',
+  thinking: '/mo/mo-thinking-t.svg',
+  celebrating: '/mo/mo-celebrating-t.svg',
 };
 
 const MO_LOOPS: Partial<Record<MOState, string>> = {
@@ -135,20 +137,24 @@ function MOAvatar({
   state = 'idle',
   className,
   loop = false,
+  lockedIn: lockedInProp,
 }: {
   size?: number;
   pose?: MOPose;
   state?: MOState;
   className?: string;
   loop?: boolean;
+  /** Shared loading phase from the page so header + typing row stay in sync. */
+  lockedIn?: boolean;
 }) {
-  const [lockedIn, setLockedIn] = useState(false);
+  const [lockedInState, setLockedInState] = useState(false);
   useEffect(() => {
-    setLockedIn(false);
-    if (!loop || state !== 'thinking') return;
-    const id = setTimeout(() => setLockedIn(true), MO_LOCKIN_AFTER_MS);
+    setLockedInState(false);
+    if (lockedInProp !== undefined || !loop || state !== 'thinking') return;
+    const id = setTimeout(() => setLockedInState(true), MO_LOCKIN_AFTER_MS);
     return () => clearTimeout(id);
-  }, [loop, state]);
+  }, [loop, state, lockedInProp]);
+  const lockedIn = lockedInProp ?? lockedInState;
 
   const loopSrc = loop ? (lockedIn ? MO_LOCKIN_LOOP : MO_LOOPS[state]) : undefined;
   const stateClass = loopSrc
@@ -173,8 +179,8 @@ function MOAvatar({
           <img
             src={loopSrc}
             alt=""
-            width={320}
-            height={320}
+            width={256}
+            height={256}
             loading="lazy"
             decoding="async"
             className={styles.moPresenceImg}
@@ -191,13 +197,6 @@ function MOAvatar({
           decoding="async"
           className={styles.moPresenceImg}
         />
-      )}
-      {state === 'thinking' && !loopSrc && (
-        <span className={styles.moThinkDots}>
-          <span />
-          <span />
-          <span />
-        </span>
       )}
     </span>
   );
@@ -311,6 +310,16 @@ export function SellAskMoPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  // Single MO loading phase shared by header, typing row and send button:
+  // thinking loop first, lock-in loop after 6s of waiting.
+  const [moLockedIn, setMoLockedIn] = useState(false);
+  useEffect(() => {
+    setMoLockedIn(false);
+    if (!loading) return;
+    const id = setTimeout(() => setMoLockedIn(true), MO_LOCKIN_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [loading]);
+  const moStatusText = moLockedIn ? 'MO is locked in, working on it' : 'MO is thinking';
   const [conversationHistory, setConversationHistory] = useState<
     { role: 'user' | 'model'; parts: { text: string }[] }[]
   >([]);
@@ -1050,13 +1059,16 @@ export function SellAskMoPage() {
             pose={loading ? 'thinking' : 'waving'}
             state={loading ? 'thinking' : 'idle'}
             loop
+            lockedIn={moLockedIn}
           />
           <div className={styles.headerInfo}>
             <span className={styles.headerName}>MO</span>
-            <span className={styles.headerStatus}>
-              {tokenData
-                ? `${attachments.length > 0 ? tokenData.costs.chatWithMedia : tokenData.costs.chat} tokens per message`
-                : 'AI Commerce Assistant'}
+            <span className={styles.headerStatus} aria-live="polite">
+              {loading
+                ? `${moStatusText}…`
+                : tokenData
+                  ? `${attachments.length > 0 ? tokenData.costs.chatWithMedia : tokenData.costs.chat} tokens per message`
+                  : 'AI Commerce Assistant'}
             </span>
           </div>
           {tokenData && (
@@ -1449,12 +1461,15 @@ export function SellAskMoPage() {
               ))}
 
               {loading && (
-                <div className={`${styles.messageRow} ${styles.bot}`}>
-                  <MOAvatar size={40} pose="thinking" state="thinking" loop />
-                  <div className={styles.typingDots}>
-                    <div className={styles.typingDot} />
-                    <div className={styles.typingDot} />
-                    <div className={styles.typingDot} />
+                <div className={`${styles.messageRow} ${styles.bot} ${styles.moLoadingRow}`} role="status" aria-live="polite">
+                  <MOAvatar size={48} pose="thinking" state="thinking" loop lockedIn={moLockedIn} />
+                  <div className={styles.moLoadingMeta}>
+                    <span className={styles.moLoadingText}>{moStatusText}…</span>
+                    <span className={styles.moLoadingDots} aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
                   </div>
                 </div>
               )}
@@ -1531,10 +1546,10 @@ export function SellAskMoPage() {
                   )}
                 </button>
                 <button
-                  className={styles.sendBtn}
+                  className={`${styles.sendBtn}${loading ? ` ${styles.sendBtnLoading}` : ''}`}
                   onClick={() => sendMessage(input)}
                   disabled={(!input.trim() && attachments.length === 0) || loading}
-                  aria-label="Send message"
+                  aria-label={loading ? 'MO is working' : 'Send message'}
                 >
                   <svg className={styles.sendBtnIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="22" y1="2" x2="11" y2="13"/>
